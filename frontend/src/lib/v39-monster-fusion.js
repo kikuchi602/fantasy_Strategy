@@ -14,6 +14,7 @@ import {getV39StorageFacilities} from './v39-facility-storage.js';
 import {isV39InvalidDataToken} from './v39-class-rules.js';
 import {resolveV39FusionRequirementNames} from './v39-fusion-material-types.js';
 import {resolveV39RaceDefinition} from './v39-race-definitions.js';
+import {動物属性クラス対応} from './animal-artwork-config.js';
 
 export const V39_GACHA_EXP_FUSION_ID = 'gacha-exp-fusion';
 const gachaExpFusionRecipe = {id:V39_GACHA_EXP_FUSION_ID,合成結果:'レシピなしの合成'};
@@ -192,6 +193,35 @@ export function getV39AvailableGachaFusionRecipes(state,playerId,roster){
     }
     return canFill(0);
   });
+}
+
+export function getV39AvailableGachaMutationRecipes(state,playerId){
+  if(state.gachaPreparation!==true||state.activePlayerId!==playerId)return [];
+  const {faction}=inspectV39FusionAccess(state,playerId,undefined,'prebattle');
+  const units=(faction?.units||[]).filter(unit=>
+    !inspectV39FusionMaterial(state,playerId,undefined,unit,defaults,'prebattle').length);
+  const recipes=new Map();
+  for(const main of units){
+    for(const sub of units){
+      if(main.id===sub.id)continue;
+      const materialIds=[main.id,sub.id];
+      const check=inspectGachaExpFusion(state,playerId,materialIds,'','');
+      for(const outcome of check.outcomes){
+        if(outcome.id==='base')continue;
+        const appearanceClass=getV39GachaFusionAppearanceClasses(main,outcome).includes(outcome.className)?outcome.className:'';
+        const result=inspectGachaExpFusion(state,playerId,materialIds,outcome.id,appearanceClass);
+        if(!result.available)continue;
+        const id=`gacha-mutation:${JSON.stringify([main.race,sub.race,outcome.id,outcome.className])}`;
+        if(!recipes.has(id)){
+          const variant=動物属性クラス対応[outcome.className]||outcome.className;
+          recipes.set(id,{id,outcomeId:outcome.id,appearanceClass,label:`${main.name}＋${sub.name} → ${variant}${main.name}`,
+            note:outcome.label,preview:result.preview,pairs:[]});
+        }
+        recipes.get(id).pairs.push(materialIds);
+      }
+    }
+  }
+  return [...recipes.values()];
 }
 
 function inspectGachaExpFusion(state,playerId,materialIds,outcomeId,appearanceClass){
