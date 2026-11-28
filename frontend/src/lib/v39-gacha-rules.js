@@ -6,17 +6,18 @@ export const V39_GACHA_DRAW_COUNT = 6;
 export const V39_GACHA_UNIT_LEVEL = 10;
 
 const RARITY_GROUPS = [
-  {rarity:1,rate:35,species:[
+  {rarity:1,rate:55,species:[
     "タイガー","ウルフ","スネーク","ホーク","ベア","クロコダイル","ホース","ボア",
     "ライオン","ゴート","オウル","リザード","モンキー","フォックス","タートル","ディア",
     "ビートル","スタッグビートル","マンティス","ビー","アント","スパイダー","センティピード","スコーピオン"
   ]},
-  {rarity:2,rate:30,races:["ヒューマン","エルフ","ドワーフ"]},
-  {rarity:3,rate:20,races:["ドラゴニュート","オーガ","ジャイアント","ゴブリン"],species:["トレント"]},
-  {rarity:4,rate:15,races:["デヴィル","エンジェル","ヴァンパイア"],species:[
-    "ゾンビ","スケルトン","ゴースト","フレイムエレメンタル","フロストエレメンタル",
+  {rarity:2,rate:15,species:["ゾンビ","スケルトン","ゴースト"]},
+  {rarity:3,rate:20,species:[
+    "フレイムエレメンタル","フロストエレメンタル",
     "ウォーターエレメンタル","エアエレメンタル","アースエレメンタル"
-  ]}
+  ]},
+  {rarity:4,rate:5,races:["エンジェル"]},
+  {rarity:4,rate:5,races:["デヴィル"]}
 ];
 
 export function drawV39GachaUnits({random=Math.random}={}) {
