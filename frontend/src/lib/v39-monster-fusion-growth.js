@@ -1,8 +1,103 @@
-import {resolveV39UnitExpNeed,resolveV39UnitRaceCategory} from './v39-unit-experience.js';
+import {resolveV39UnitExpDisplay,resolveV39UnitExpNeed,resolveV39UnitLevelCap,resolveV39UnitRaceCategory,resolveV39UnitTotalExpForLevel} from './v39-unit-experience.js';
 import {resolveV39RaceDefinition} from './v39-race-definitions.js';
+import {getGameDataRows} from './game-data-registry.js';
+import {resolveAnimalArtworkReference,動物属性クラス対応,動物画像一覧} from './animal-artwork-config.js';
+import {canV39SpeciesBecomeUndead} from './v39-undead-species-rules.js';
+import {applyV39DerivedCharacterData} from '../v39/unit/v39-character-derived-rules.js';
 
 const text=value=>String(value??'').trim();
 const fail=reason=>({ok:false,reason});
+const spiritMutations = {
+  フレイムエレメンタル:'フレイムアニマル',
+  フロストエレメンタル:'フロストアニマル',
+  ウォーターエレメンタル:'シーアニマル',
+  エアエレメンタル:'ウィンドアニマル',
+  アースエレメンタル:'ストーンアニマル'
+};
+const undeadMutations=['ゾンビ','スケルトン'];
+const speciesClass=unit=>resolveV39RaceDefinition(unit.race)?.className||unit.race;
+const canShowAnimalVariant=(race,attribute)=>動物画像一覧.some(row=>row.対象===attribute+race);
+function canShowUndeadVariant(race,className){
+  const original=resolveAnimalArtworkReference({race});
+  const variant=resolveAnimalArtworkReference({race,className});
+  return !!variant&&(variant.fileName!==original?.fileName||variant.slotNumber!==original?.slotNumber);
+}
+
+export function getV39GachaFusionOutcomes(main,sub){
+  const race=speciesClass(main);
+  const levels=collectV39FusionClassLevels(main);
+  if(!race||!levels)return [];
+  const outcomes=[{id:'base',label:'基礎種族を強化',className:race}];
+  const cap=main.fusionGrowth?.gachaLevelCap??resolveV39UnitLevelCap(main);
+  if(main.level>=cap)return outcomes;
+
+  const registered=new Set(getGameDataRows('クラス').map(row=>row.名前));
+  const subRace=speciesClass(sub);
+  const incoming=spiritMutations[subRace];
+  if(incoming&&registered.has(incoming)){
+    const attributes=Object.keys(levels).filter(name=>levels[name]>0&&動物属性クラス対応[name]);
+    for(const name of attributes){
+      if(canShowAnimalVariant(race,動物属性クラス対応[name])){
+        outcomes.push({id:`keep:${name}`,label:`${name}を維持・強化`,className:name});
+      }
+    }
+    if(!attributes.includes(incoming)&&canShowAnimalVariant(race,動物属性クラス対応[incoming])){
+      outcomes.push({id:`add:${incoming}`,label:`${incoming}を追加`,className:incoming});
+      for(const previous of attributes){
+        outcomes.push({id:`replace:${previous}`,label:`${previous}から${incoming}へ変更`,className:incoming,previous});
+      }
+    }
+  }
+  if(undeadMutations.includes(subRace)&&registered.has(subRace)){
+    const hasUndead=undeadMutations.some(name=>levels[name]>0);
+    const hasArtwork=canShowUndeadVariant(race,subRace);
+    if(hasArtwork&&(levels[subRace]>0||(!hasUndead&&canV39SpeciesBecomeUndead(main,subRace)))){
+      outcomes.push({id:`undead:${subRace}`,label:`${subRace}${levels[subRace]>0?'を強化':'化'}`,className:subRace});
+    }
+  }
+  return outcomes;
+}
+
+export function getV39GachaFusionAppearanceClasses(main,outcome){
+  if(!outcome)return [];
+  const race=speciesClass(main);
+  const levels=collectV39FusionClassLevels(main);
+  if(undeadMutations.includes(outcome.className)||undeadMutations.some(name=>levels[name]>0))return [];
+  return [...new Set([outcome.className,...Object.keys(levels).filter(name=>levels[name]>0)])]
+    .filter(name=>name!==outcome.previous&&動物属性クラス対応[name]&&canShowAnimalVariant(race,動物属性クラス対応[name]));
+}
+
+export function applyV39GachaFusionOutcome(main,outcome,appearanceClass){
+  const race=speciesClass(main);
+  const levels=collectV39FusionClassLevels(main);
+  const gachaLevelCap=main.fusionGrowth?.gachaLevelCap??resolveV39UnitLevelCap(main);
+  const increase=Math.max(0,Math.min(2,gachaLevelCap-main.level));
+  if(!increase)return main;
+  const level=main.level+increase;
+  const moved=outcome.previous?levels[outcome.previous]:0;
+  if(outcome.previous)delete levels[outcome.previous];
+  levels[outcome.className]=(levels[outcome.className]||0)+moved+increase;
+  if(Object.values(levels).reduce((total,current)=>total+current,0)!==level)return null;
+  const category=resolveV39UnitRaceCategory(main);
+  const baseLevel=(main.fusionGrowth?.baseLevel??main.level)+(outcome.className===race?increase:0);
+  const classExp={...main.fusionGrowth?.classExp};
+  if(outcome.previous&&Object.hasOwn(classExp,outcome.previous)){
+    classExp[outcome.className]=(classExp[outcome.className]||0)+classExp[outcome.previous];
+    delete classExp[outcome.previous];
+  }
+  if(outcome.className!==race)classExp[outcome.className]??=0;
+  const baseExp=main.fusionGrowth?.baseExp??resolveV39UnitExpDisplay(main).exp;
+  const totalExp=resolveV39UnitTotalExpForLevel(level,category)+baseExp;
+  const next=applyV39DerivedCharacterData({...main,level,exp:baseExp,totalExp,
+    strongAnimalClassName:'',strongAnimalClassLevel:0,
+    fusionAppearanceClass:appearanceClass||main.fusionAppearanceClass,
+    fusionGrowth:{...main.fusionGrowth,levelsByClass:levels,gachaLevelCap,baseLevel,baseExp,
+      gachaAppearance:appearanceClass||undefined,
+      baseNeed:resolveV39UnitExpNeed(baseLevel,category),classExp},
+    prerequisiteClassLevels:Object.fromEntries(Object.entries(levels).filter(([name])=>name!==race&&name!==main.className))});
+  const hp=Math.max(1,Math.floor(next.maxHp*(main.hp??main.currentHp)/Math.max(1,main.maxHp)));
+  return {...next,hp,currentHp:hp,status:{...next.status,exp:baseExp,totalExp}};
+}
 
 export function collectV39FusionClassLevels(unit){
   const derived=unit?.derivedCharacter;

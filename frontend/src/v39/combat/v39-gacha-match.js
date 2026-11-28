@@ -59,7 +59,7 @@ export function createV39GachaMatch(roster,selectedId,enemy,report,{playEffect,o
   setField('平地');
   const host={getV39CombatMap:()=>map,getV39GameState:()=>state,getV39ActiveFactionState:()=>faction(playerKeys.indexOf(state.activePlayerId)),
     setV39GameState:update,canV39AttackFaction:(a,b)=>a!==b,reportCombatMessage:report,__v39FieldRuntime:runtime,
-    __v39BackgroundWorldTurn:true,__v39SuppressCombatEffects:!playEffect,
+    __v39BackgroundWorldTurn:true,__v39SuppressCombatEffects:!playEffect,combatExperienceEnabled:false,
     playV39MapEffect:request=>playEffect?.(request,{mapData:map,state}),
     updateV39FieldData(next){Object.assign(map,next);return true;},
     dispatchEvent(event){

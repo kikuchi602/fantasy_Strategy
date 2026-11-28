@@ -30,7 +30,7 @@ function render(revealing=false) {
       position:unit.gachaRarity==null?`合体 Lv${unit.level}`:unit.raceOnly?`★${unit.gachaRarity} Lv${unit.level}`:`★${unit.gachaRarity} Lv${unit.level} ${unit.className}`
     })}</div>`).join("")
     : `<p class="v39-gacha-empty">抽選すると、Lv${V39_GACHA_UNIT_LEVEL}のユニットが${V39_GACHA_DRAW_COUNT}体出ます。</p>`;
-  result.scrollLeft=0;
+  result.scrollTop=0;
   setRevealControls(revealing);
   for(const button of result.querySelectorAll("[data-v39-gacha-unit]")){
     button.setAttribute("aria-pressed",String(button.dataset.v39GachaUnit===selectedId));
@@ -189,7 +189,7 @@ export function openV39GachaScreen() {
     for(const slot of result.querySelectorAll("[data-pending]"))slot.removeAttribute("data-pending");
     for(const effect of result.querySelectorAll(".v39-gacha-reveal-effect"))effect.remove();
     setRevealControls(false);
-    result.scrollLeft=0;
+    result.scrollTop=0;
     if(restoreFocus)result.querySelector("[data-v39-gacha-unit]")?.focus({preventScroll:true});
   }
   skip.addEventListener("click",finishReveal);
@@ -211,8 +211,12 @@ export function openV39GachaScreen() {
     const slots=[...result.children];
     try {
       for(const [index,slot] of slots.entries()){
-        const offset=slot.getBoundingClientRect().right-result.getBoundingClientRect().right;
-        if(offset>0)result.scrollLeft+=offset;
+        const slotBounds=slot.getBoundingClientRect();
+        const resultBounds=result.getBoundingClientRect();
+        const topOffset=slotBounds.top-resultBounds.top;
+        const bottomOffset=slotBounds.bottom-resultBounds.bottom;
+        if(topOffset<0)result.scrollTop+=topOffset;
+        else if(bottomOffset>0)result.scrollTop+=Math.min(topOffset,bottomOffset);
         const unit=drawn[index];
         if(unit.gachaRarity>=3)await revealRareUnit(screen,unit,finishReveal,current.signal);
         else await revealSlot(slot,unit.gachaRarity,current.signal);

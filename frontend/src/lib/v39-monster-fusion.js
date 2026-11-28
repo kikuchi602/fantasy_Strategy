@@ -1,12 +1,12 @@
 import {getGameDataRows} from './game-data-registry.js';
-import {calculateV39MonsterFusionGrowth,collectV39FusionClassLevels} from './v39-monster-fusion-growth.js';
+import {applyV39GachaFusionOutcome,calculateV39MonsterFusionGrowth,collectV39FusionClassLevels,getV39GachaFusionAppearanceClasses,getV39GachaFusionOutcomes} from './v39-monster-fusion-growth.js';
 import {applyV39DerivedCharacterData} from '../v39/unit/v39-character-derived-rules.js';
 import {getHexDistance,getHexOffsetNeighbors} from './hex-grid.js';
 import {resolveActionSkillRows} from './v39-combat-engine.js';
 import {resolveV39SkillCooldownTurns} from './v39-turn-timing.js';
 import defaults from '../../../config/v39-fusion-defaults.json';
 import {isV39TestSkillModeEnabled} from './v39-test-skill-rules.js';
-import {grantV39UnitExperience,resolveV39UnitExpDisplay,resolveV39UnitLevelCap,resolveV39UnitTotalExpForLevel,resolveV39UnitRaceCategory} from './v39-unit-experience.js';
+import {resolveV39UnitTotalExpForLevel,resolveV39UnitRaceCategory} from './v39-unit-experience.js';
 import testFixture from '../../../config/v39-fusion-test.json';
 import {canUseV39StoredSouls} from './v39-soul-storage.js';
 import {canUnitEnterV39Tile} from './v39-terrain-traversal.js';
@@ -103,9 +103,9 @@ export function inspectV39FusionMaterial(state,playerId,actor,unit,settings=defa
   if(!collectV39FusionClassLevels(unit))reasons.push('種族・クラス情報が不正');
   return reasons;
 }
-export function inspectV39MonsterFusion(state,{playerId,actorId,recipeId,materialIds=[],mode='skill',skillName=''}={}){
+export function inspectV39MonsterFusion(state,{playerId,actorId,recipeId,materialIds=[],mode='skill',skillName='',outcomeId='',appearanceClass=''}={}){
   if(recipeId===V39_GACHA_EXP_FUSION_ID&&mode==='prebattle'&&state.gachaPreparation===true){
-    return inspectGachaExpFusion(state,playerId,materialIds);
+    return inspectGachaExpFusion(state,playerId,materialIds,outcomeId,appearanceClass);
   }
   const access=inspectV39FusionAccess(state,playerId,actorId,mode,skillName),reasons=[...access.reasons];
   const recipe=getV39FusionRecipes(state).find(row=>row.id===recipeId),classes=new Set(getGameDataRows('クラス').map(r=>r.名前));
@@ -194,36 +194,7 @@ export function getV39AvailableGachaFusionRecipes(state,playerId,roster){
   });
 }
 
-function grantGachaFusionExperience(main,sub){
-  const pendingClassExp=Object.values(sub.fusionGrowth?.classExp??{}).reduce((total,exp)=>total+Math.max(0,Number(exp)||0),0);
-  const subExp=Math.floor(resolveV39UnitExpDisplay(sub).totalExp+pendingClassExp);
-  const minLevel=Math.min(main.level+2,resolveV39UnitLevelCap(main));
-  const result=grantV39UnitExperience(main,subExp);
-  if(result.toLevel>=minLevel)return result.unit;
-
-  // Find the smallest award that reaches the minimum, using the same growth rules
-  // for ordinary units and units with separate EXP pools from an earlier fusion.
-  let low=subExp;
-  let high=Math.max(low+1,low*2);
-  let upper=grantV39UnitExperience(main,high);
-  while(upper.toLevel<minLevel&&high<Number.MAX_SAFE_INTEGER){
-    low=high;
-    high=Math.min(high*2,Number.MAX_SAFE_INTEGER);
-    upper=grantV39UnitExperience(main,high);
-  }
-  if(upper.toLevel<minLevel)return null;
-  while(high-low>1){
-    const middle=low+Math.floor((high-low)/2);
-    const candidate=grantV39UnitExperience(main,middle);
-    if(candidate.toLevel>=minLevel){
-      high=middle;
-      upper=candidate;
-    }else low=middle;
-  }
-  return upper.unit;
-}
-
-function inspectGachaExpFusion(state,playerId,materialIds){
+function inspectGachaExpFusion(state,playerId,materialIds,outcomeId,appearanceClass){
   const access=inspectV39FusionAccess(state,playerId,undefined,'prebattle');
   const slots=['メイン','サブ'];
   const reasons=[...access.reasons];
@@ -236,9 +207,18 @@ function inspectGachaExpFusion(state,playerId,materialIds){
   if(!reasons.length&&getV39AvailableGachaFusionRecipes(state,playerId,materials).length){
     reasons.push('この組み合わせは通常のレシピで合成できます');
   }
-  const preview=reasons.length?null:grantGachaFusionExperience(...materials);
+  const [main,sub]=materials;
+  const outcomes=reasons.length?[]:getV39GachaFusionOutcomes(main,sub);
+  const outcome=outcomes.find(row=>row.id===outcomeId)||(!outcomeId&&outcomes.length===1?outcomes[0]:null);
+  const appearanceClasses=outcome?getV39GachaFusionAppearanceClasses(main,outcome):[];
+  const defaultAppearance=appearanceClasses.includes(main?.fusionAppearanceClass)?main.fusionAppearanceClass:appearanceClasses[0];
+  if(!reasons.length&&!outcome)reasons.push('合成結果を選んでください');
+  if(appearanceClass&&!appearanceClasses.includes(appearanceClass))reasons.push('この外見は合成結果に対応していません');
+  const appearance=appearanceClass||defaultAppearance;
+  const preview=reasons.length?null:applyV39GachaFusionOutcome(main,outcome,appearance);
   if(!reasons.length&&!preview?.derivedCharacter?.ok)reasons.push('合成後の能力を計算できません');
-  return {...access,recipe:gachaExpFusionRecipe,slots,materials,preview,reasons:[...new Set(reasons)],available:!reasons.length};
+  return {...access,recipe:gachaExpFusionRecipe,slots,materials,outcomes,outcome,appearanceClasses,appearance,
+    preview,reasons:[...new Set(reasons)],available:!reasons.length};
 }
 
 export function executeV39MonsterFusion(state,request){

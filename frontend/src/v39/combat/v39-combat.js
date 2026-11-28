@@ -96,6 +96,9 @@ import {
 } from "../../lib/v39-tile-transform.js";
 
 export function createV39CombatRuntime(window,document) {
+const awardCombatExperience=(faction,attackerId,pool)=>window.combatExperienceEnabled===false
+  ? {factionState:faction,expPool:0,awards:[],levelUps:[]}
+  : distributeV39CombatExperience(faction,attackerId,pool);
 const currentV39TurnNumber=state=>readV39TurnNumber(state??(window.getV39CombatMap?window.getV39GameState():undefined));
 const resolveAttackRange=(row,unit,map,state)=>readV39AttackRange(row,unit,map,state??(window.getV39CombatMap?window.getV39GameState():undefined));
 
@@ -487,7 +490,7 @@ function applyChainAttacks(state,patch,map,attacker,skillRow,combatLog,{depth,at
   const players=current.players.map(row=>{
     const factionState={...row.factionState,units:row.factionState.units.map(update)};
     if(row.id!==player?.id||!expPool)return {...row,factionState};
-    const experience=distributeV39CombatExperience(factionState,text(attacker.id),expPool);
+    const experience=awardCombatExperience(factionState,text(attacker.id),expPool);
     for(const detail of experience.levelUps)queueMicrotask(()=>window.dispatchEvent(new CustomEvent('v39:unit-level-up',{detail})));
     return {...row,factionState:experience.factionState};
   });
@@ -518,7 +521,7 @@ function applyGeneratedWeaponFollowUp(state, attacker, skill, entries, point) {
     const faction=player.factionState;
     const units=mapCombatUnits(faction.units,update);
     if (reward.rawExp && faction.units.some(unit=>unit.id===caster.id)) {
-      const experience=distributeV39CombatExperience({...faction,units},caster.id,reward.rawExp);
+      const experience=awardCombatExperience({...faction,units},caster.id,reward.rawExp);
       for(const detail of experience.levelUps)queueMicrotask(()=>window.dispatchEvent(new CustomEvent("v39:unit-level-up",{detail})));
       return {...player,factionState:experience.factionState};
     }
@@ -1908,7 +1911,7 @@ function performAttack(target, session = attackSession, options = {}) {
     }
   }));
   const activeAfterCombat = nextPlayers.find(row => row.id === player.id) || player;
-  const expResult = distributeV39CombatExperience(activeAfterCombat.factionState, text(attacker.id), expPoolRaw);
+  const expResult = awardCombatExperience(activeAfterCombat.factionState, text(attacker.id), expPoolRaw);
   const resolvedPlayers = nextPlayers.map(row => row.id === player.id
     ? { ...row, factionState:expResult.factionState }
     : row);

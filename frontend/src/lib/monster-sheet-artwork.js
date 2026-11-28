@@ -172,6 +172,10 @@ function resolveReferenceFromEnemy(enemy) {
       return ref?.race===baseRace&&ref?.className==='ゴースト';
     });
   if(undead&&!namedGhostBeast&&!namedYokaiFusion)return undead;
+  if(enemy?.fusionGrowth?.gachaAppearance){
+    const gachaAppearance=resolveAnimalArtworkReference(enemy);
+    if(gachaAppearance)return gachaAppearance;
+  }
   const fusionName=text(enemy?.fusionGrowth?.recipeName||enemy?.strongFusionResultName);
   if(fusionName==='ワイバーン')return {fileName:'ワイバーン_ユニット集.webp',slotNumber:1};
   const beastReference=resolveBeastArtworkReference(enemy);
