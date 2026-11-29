@@ -24,7 +24,7 @@
       "attributeSlimeMembers",
       "attributeComparison"
     ],
-    "notes": "ガチャ専用の追加定義。シート管理のモンスター合成.jsonとは別。既存クラス・召喚カタログを再利用し、新規能力を作らない。statusは仕様の承認状態で実装済みを意味しない。pendingのある条件は詳細確定まで実行対象にしない。翼は装備・付与・バフ等を除いた基礎値。既存バイコーンは選択候補として残し、ヘルハウンドの重複表示を防ぐ。ガチャでは既存ドレイク＋ホーク→ワイバーンを新レシピに置き換える。"
+    "notes": "ガチャ専用の追加定義。シート管理のモンスター合成.jsonとは別。既存クラス・召喚カタログを再利用し、新規能力を作らない。statusは仕様の承認状態で実装済みを意味しない。pendingのある条件は詳細確定まで実行対象にしない。翼は装備・付与・バフ等を除いた基礎値。既存バイコーンは選択候補として残し、ヘルハウンドの重複表示を防ぐ。ガチャでは既存ドレイク＋ホーク→ワイバーンを新レシピに置き換える。 特殊属性の4件は専用レシピで種族を置換するものではなく、既存の属性変異処理への入力条件。画像対応表を複製しない。"
   },
   "recipes": [
     {
@@ -623,6 +623,121 @@
         "name": "ウボ・サスラ"
       },
       "status": "confirmed"
+    },
+    {
+      "id": "animal-spark",
+      "group": "animalMutation",
+      "materials": [
+        {
+          "type": "animalArtworkVariant",
+          "attribute": "雷",
+          "count": 1,
+          "role": "main",
+          "requiresExistingArtwork": true
+        },
+        {
+          "type": "class",
+          "name": "フレイムエレメンタル",
+          "count": 1
+        },
+        {
+          "type": "class",
+          "name": "エアエレメンタル",
+          "count": 1
+        }
+      ],
+      "result": {
+        "type": "animalMutation",
+        "name": "スパークアニマル",
+        "attribute": "雷"
+      },
+      "status": "confirmed",
+      "notes": "メイン動物の基礎種族を保持し、既存の属性変異の追加・維持強化・変更・外見選択処理を再利用する。対象種族は現行動物画像対応表と実在する専用画像で判定し、通常画像へのフォールバックを成立条件にしない。総合Lv増加は追加素材1体につき+2。"
+    },
+    {
+      "id": "animal-poison",
+      "group": "animalMutation",
+      "materials": [
+        {
+          "type": "animalArtworkVariant",
+          "attribute": "毒",
+          "count": 1,
+          "role": "main",
+          "requiresExistingArtwork": true
+        },
+        {
+          "type": "class",
+          "name": "スコーピオン",
+          "count": 1
+        }
+      ],
+      "result": {
+        "type": "animalMutation",
+        "name": "ポイズンアニマル",
+        "attribute": "毒"
+      },
+      "status": "confirmed",
+      "notes": "メイン動物の基礎種族を保持し、既存の属性変異の追加・維持強化・変更・外見選択処理を再利用する。対象種族は現行動物画像対応表と実在する専用画像で判定し、通常画像へのフォールバックを成立条件にしない。総合Lv増加は追加素材1体につき+2。"
+    },
+    {
+      "id": "animal-sol",
+      "group": "animalMutation",
+      "materials": [
+        {
+          "type": "animalArtworkVariant",
+          "attribute": "太陽",
+          "count": 1,
+          "role": "main",
+          "requiresExistingArtwork": true
+        },
+        {
+          "type": "class",
+          "name": "エンジェル",
+          "count": 1
+        },
+        {
+          "type": "class",
+          "name": "フレイムエレメンタル",
+          "count": 1
+        }
+      ],
+      "result": {
+        "type": "animalMutation",
+        "name": "ソルアニマル",
+        "attribute": "太陽"
+      },
+      "status": "confirmed",
+      "notes": "メイン動物の基礎種族を保持し、既存の属性変異の追加・維持強化・変更・外見選択処理を再利用する。対象種族は現行動物画像対応表と実在する専用画像で判定し、通常画像へのフォールバックを成立条件にしない。総合Lv増加は追加素材1体につき+2。"
+    },
+    {
+      "id": "animal-moon",
+      "group": "animalMutation",
+      "materials": [
+        {
+          "type": "animalArtworkVariant",
+          "attribute": "月",
+          "count": 1,
+          "role": "main",
+          "requiresExistingArtwork": true
+        },
+        {
+          "type": "class",
+          "name": "エンジェル",
+          "count": 1
+        },
+        {
+          "type": "class",
+          "name": "フロストエレメンタル",
+          "count": 1
+        }
+      ],
+      "result": {
+        "type": "animalMutation",
+        "name": "ムーンアニマル",
+        "attribute": "月"
+      },
+      "status": "confirmed",
+      "notes": "メイン動物の基礎種族を保持し、既存の属性変異の追加・維持強化・変更・外見選択処理を再利用する。対象種族は現行動物画像対応表と実在する専用画像で判定し、通常画像へのフォールバックを成立条件にしない。総合Lv増加は追加素材1体につき+2。"
     }
   ]
 }

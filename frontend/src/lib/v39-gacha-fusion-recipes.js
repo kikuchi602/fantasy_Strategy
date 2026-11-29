@@ -1,7 +1,8 @@
 import config from '../../../config/v39-gacha-fusion-recipes.json';
 import {getGameDataRows} from './game-data-registry.js';
 
-function materialLabel({type,name,operator,value,count}){
+function materialLabel({type,name,operator,value,count,attribute}){
+  if(type==='animalArtworkVariant')return `${attribute}の派生画像がある動物 ×${count}`;
   if(type==='baseStat')return `基礎${name} ${operator} ${value} ×${count}`;
   if(type==='distinctAttributeSlimes')return `異なる属性のスライム ×${count}`;
   return `${name} ×${count}`;
@@ -14,7 +15,7 @@ export function getV39GachaAdditionalFusionRecipes(){
   return config.recipes.filter(recipe=>recipe.status==='confirmed').map(recipe=>{
     const {materials,result,pending=[]}=recipe;
     const missingClasses=materials.filter(row=>row.type==='class'&&!classes.has(row.name)).map(row=>row.name);
-    if(result.type==='class'&&!classes.has(result.name))missingClasses.push(result.name);
+    if(['class','animalMutation'].includes(result.type)&&!classes.has(result.name))missingClasses.push(result.name);
     const issues=[];
     if(pending.length)issues.push('素材条件の確定待ち');
     if(missingClasses.length)issues.push(`クラスデータ未登録 ${[...new Set(missingClasses)].join('、')}`);
