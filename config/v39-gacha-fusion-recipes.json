@@ -1,0 +1,628 @@
+{
+  "schemaVersion": 1,
+  "mode": "gacha",
+  "integrationStatus": "pending",
+  "source": {
+    "classNames": "@game_data クラス A列（2026-11-29 XLSX確認）",
+    "summonNames": "@game_data 召喚モンスターリスト 名称列",
+    "approvedSpecs": "docs/tasks/CHATGPT_TASKS.md",
+    "baseCommit": "c324f7d364211170e10d2204a75e0cc7c03c07cd"
+  },
+  "rules": {
+    "distinctMaterialUnits": true,
+    "levelGainPerAdditionalMaterial": 2,
+    "allowOutcomeSelection": true,
+    "excludedClasses": [
+      "ショゴスタイプ"
+    ],
+    "summonClassAllocation": "proportionalToSummonCatalog",
+    "pending": [
+      "dedicatedFusionBaseLevel",
+      "classResultLevelAllocation",
+      "roundingAndClassCaps",
+      "jobFamilyMembers",
+      "attributeSlimeMembers",
+      "attributeComparison"
+    ],
+    "notes": "ガチャ専用の追加定義。シート管理のモンスター合成.jsonとは別。既存クラス・召喚カタログを再利用し、新規能力を作らない。statusは仕様の承認状態で実装済みを意味しない。pendingのある条件は詳細確定まで実行対象にしない。翼は装備・付与・バフ等を除いた基礎値。既存バイコーンは選択候補として残し、ヘルハウンドの重複表示を防ぐ。ガチャでは既存ドレイク＋ホーク→ワイバーンを新レシピに置き換える。"
+  },
+  "recipes": [
+    {
+      "id": "drake-bear",
+      "group": "dragon",
+      "materials": [
+        {
+          "type": "class",
+          "name": "リザード",
+          "count": 1
+        },
+        {
+          "type": "class",
+          "name": "ベア",
+          "count": 1
+        }
+      ],
+      "result": {
+        "type": "class",
+        "name": "ドレイク"
+      },
+      "status": "confirmed"
+    },
+    {
+      "id": "drake-lion",
+      "group": "dragon",
+      "materials": [
+        {
+          "type": "class",
+          "name": "リザード",
+          "count": 1
+        },
+        {
+          "type": "class",
+          "name": "ライオン",
+          "count": 1
+        }
+      ],
+      "result": {
+        "type": "class",
+        "name": "ドレイク"
+      },
+      "status": "confirmed"
+    },
+    {
+      "id": "drake-tiger",
+      "group": "dragon",
+      "materials": [
+        {
+          "type": "class",
+          "name": "リザード",
+          "count": 1
+        },
+        {
+          "type": "class",
+          "name": "タイガー",
+          "count": 1
+        }
+      ],
+      "result": {
+        "type": "class",
+        "name": "ドレイク"
+      },
+      "status": "confirmed"
+    },
+    {
+      "id": "wyvern",
+      "group": "dragon",
+      "materials": [
+        {
+          "type": "class",
+          "name": "リザード",
+          "count": 1
+        },
+        {
+          "type": "class",
+          "name": "スネーク",
+          "count": 1
+        },
+        {
+          "type": "baseStat",
+          "name": "翼",
+          "operator": ">",
+          "value": 0,
+          "count": 1
+        }
+      ],
+      "result": {
+        "type": "class",
+        "name": "ワイバーン"
+      },
+      "status": "confirmed"
+    },
+    {
+      "id": "ghoul",
+      "group": "summon",
+      "materials": [
+        {
+          "type": "class",
+          "name": "ゾンビ",
+          "count": 2
+        }
+      ],
+      "result": {
+        "type": "summonCatalog",
+        "name": "グール"
+      },
+      "status": "confirmed"
+    },
+    {
+      "id": "wraith",
+      "group": "summon",
+      "materials": [
+        {
+          "type": "class",
+          "name": "ゴースト",
+          "count": 2
+        }
+      ],
+      "result": {
+        "type": "summonCatalog",
+        "name": "レイス"
+      },
+      "status": "confirmed"
+    },
+    {
+      "id": "hellhound",
+      "group": "summon",
+      "materials": [
+        {
+          "type": "class",
+          "name": "デヴィル",
+          "count": 1
+        },
+        {
+          "type": "class",
+          "name": "ウルフ",
+          "count": 1
+        }
+      ],
+      "result": {
+        "type": "summonCatalog",
+        "name": "ヘルハウンド"
+      },
+      "status": "confirmed"
+    },
+    {
+      "id": "nightmare",
+      "group": "summon",
+      "materials": [
+        {
+          "type": "class",
+          "name": "デヴィル",
+          "count": 1
+        },
+        {
+          "type": "class",
+          "name": "ホース",
+          "count": 1
+        }
+      ],
+      "result": {
+        "type": "summonCatalog",
+        "name": "ナイトメア"
+      },
+      "status": "confirmed"
+    },
+    {
+      "id": "spined-devil",
+      "group": "summon",
+      "materials": [
+        {
+          "type": "class",
+          "name": "デヴィル",
+          "count": 1
+        },
+        {
+          "type": "class",
+          "name": "ホーク",
+          "count": 1
+        }
+      ],
+      "result": {
+        "type": "summonCatalog",
+        "name": "スパインド・デヴィル"
+      },
+      "status": "confirmed"
+    },
+    {
+      "id": "cassisian",
+      "group": "summon",
+      "materials": [
+        {
+          "type": "class",
+          "name": "エンジェル",
+          "count": 1
+        },
+        {
+          "type": "jobFamily",
+          "name": "ウィザード系",
+          "count": 1
+        }
+      ],
+      "result": {
+        "type": "summonCatalog",
+        "name": "カッシシアン"
+      },
+      "status": "confirmed",
+      "pending": [
+        "jobFamilyMembers"
+      ],
+      "notes": "具体的な対象職業は未決。別個体を要求する。"
+    },
+    {
+      "id": "kuribu",
+      "group": "summon",
+      "materials": [
+        {
+          "type": "class",
+          "name": "エンジェル",
+          "count": 1
+        },
+        {
+          "type": "jobFamily",
+          "name": "アーチャー系",
+          "count": 1
+        }
+      ],
+      "result": {
+        "type": "summonCatalog",
+        "name": "クルビ"
+      },
+      "status": "confirmed",
+      "pending": [
+        "jobFamilyMembers"
+      ],
+      "notes": "具体的な対象職業は未決。別個体を要求する。"
+    },
+    {
+      "id": "golem-clay",
+      "group": "golem",
+      "materials": [
+        {
+          "type": "class",
+          "name": "ストーンゴーレム",
+          "count": 1
+        },
+        {
+          "type": "class",
+          "name": "スライム",
+          "count": 1
+        }
+      ],
+      "result": {
+        "type": "class",
+        "name": "クレイゴーレム"
+      },
+      "status": "confirmed"
+    },
+    {
+      "id": "golem-ice",
+      "group": "golem",
+      "materials": [
+        {
+          "type": "class",
+          "name": "ストーンゴーレム",
+          "count": 1
+        },
+        {
+          "type": "class",
+          "name": "フロストエレメンタル",
+          "count": 1
+        }
+      ],
+      "result": {
+        "type": "class",
+        "name": "アイスゴーレム"
+      },
+      "status": "confirmed"
+    },
+    {
+      "id": "golem-magma",
+      "group": "golem",
+      "materials": [
+        {
+          "type": "class",
+          "name": "ストーンゴーレム",
+          "count": 1
+        },
+        {
+          "type": "class",
+          "name": "フレイムエレメンタル",
+          "count": 1
+        }
+      ],
+      "result": {
+        "type": "class",
+        "name": "マグマゴーレム"
+      },
+      "status": "confirmed"
+    },
+    {
+      "id": "golem-sand",
+      "group": "golem",
+      "materials": [
+        {
+          "type": "class",
+          "name": "ストーンゴーレム",
+          "count": 1
+        },
+        {
+          "type": "class",
+          "name": "エアエレメンタル",
+          "count": 1
+        }
+      ],
+      "result": {
+        "type": "class",
+        "name": "サンドゴーレム"
+      },
+      "status": "confirmed"
+    },
+    {
+      "id": "golem-mud",
+      "group": "golem",
+      "materials": [
+        {
+          "type": "class",
+          "name": "ストーンゴーレム",
+          "count": 1
+        },
+        {
+          "type": "class",
+          "name": "ウォーターエレメンタル",
+          "count": 1
+        }
+      ],
+      "result": {
+        "type": "class",
+        "name": "マッドゴーレム"
+      },
+      "status": "confirmed"
+    },
+    {
+      "id": "golem-flesh",
+      "group": "golem",
+      "materials": [
+        {
+          "type": "class",
+          "name": "ストーンゴーレム",
+          "count": 1
+        },
+        {
+          "type": "class",
+          "name": "ゾンビ",
+          "count": 1
+        }
+      ],
+      "result": {
+        "type": "class",
+        "name": "フレッシュゴーレム"
+      },
+      "status": "confirmed"
+    },
+    {
+      "id": "golem-bone",
+      "group": "golem",
+      "materials": [
+        {
+          "type": "class",
+          "name": "ストーンゴーレム",
+          "count": 1
+        },
+        {
+          "type": "class",
+          "name": "スケルトン",
+          "count": 1
+        }
+      ],
+      "result": {
+        "type": "class",
+        "name": "ボーンゴーレム"
+      },
+      "status": "confirmed"
+    },
+    {
+      "id": "golem-crystal",
+      "group": "golem",
+      "materials": [
+        {
+          "type": "class",
+          "name": "ストーンゴーレム",
+          "count": 1
+        },
+        {
+          "type": "class",
+          "name": "クリスタルスライム",
+          "count": 1
+        }
+      ],
+      "result": {
+        "type": "class",
+        "name": "クリスタルゴーレム"
+      },
+      "status": "confirmed"
+    },
+    {
+      "id": "slime-poison",
+      "group": "slime",
+      "materials": [
+        {
+          "type": "class",
+          "name": "スライム",
+          "count": 1
+        },
+        {
+          "type": "class",
+          "name": "スコーピオン",
+          "count": 1
+        }
+      ],
+      "result": {
+        "type": "class",
+        "name": "ポイズンスライム"
+      },
+      "status": "confirmed"
+    },
+    {
+      "id": "slime-lava",
+      "group": "slime",
+      "materials": [
+        {
+          "type": "class",
+          "name": "スライム",
+          "count": 1
+        },
+        {
+          "type": "class",
+          "name": "フレイムエレメンタル",
+          "count": 1
+        }
+      ],
+      "result": {
+        "type": "class",
+        "name": "ラヴァスライム"
+      },
+      "status": "confirmed"
+    },
+    {
+      "id": "slime-crystal",
+      "group": "slime",
+      "materials": [
+        {
+          "type": "class",
+          "name": "スライム",
+          "count": 1
+        },
+        {
+          "type": "class",
+          "name": "アースエレメンタル",
+          "count": 1
+        }
+      ],
+      "result": {
+        "type": "class",
+        "name": "クリスタルスライム"
+      },
+      "status": "confirmed"
+    },
+    {
+      "id": "slime-ice",
+      "group": "slime",
+      "materials": [
+        {
+          "type": "class",
+          "name": "スライム",
+          "count": 1
+        },
+        {
+          "type": "class",
+          "name": "フロストエレメンタル",
+          "count": 1
+        }
+      ],
+      "result": {
+        "type": "class",
+        "name": "アイススライム"
+      },
+      "status": "confirmed"
+    },
+    {
+      "id": "slime-morph",
+      "group": "slime",
+      "materials": [
+        {
+          "type": "class",
+          "name": "スライム",
+          "count": 2
+        }
+      ],
+      "result": {
+        "type": "class",
+        "name": "モーフスライム"
+      },
+      "status": "confirmed"
+    },
+    {
+      "id": "slime-adaptive",
+      "group": "slime",
+      "materials": [
+        {
+          "type": "class",
+          "name": "モーフスライム",
+          "count": 1
+        },
+        {
+          "type": "distinctAttributeSlimes",
+          "count": 2
+        }
+      ],
+      "result": {
+        "type": "class",
+        "name": "アダプティブスライム"
+      },
+      "status": "confirmed",
+      "pending": [
+        "attributeSlimeMembers",
+        "attributeComparison"
+      ],
+      "notes": "対象となる属性スライムの範囲・異属性判定の詳細は未決。"
+    },
+    {
+      "id": "shoggoth",
+      "group": "shoggoth",
+      "materials": [
+        {
+          "type": "class",
+          "name": "スライム",
+          "count": 1
+        },
+        {
+          "type": "class",
+          "name": "ゴースト",
+          "count": 1
+        },
+        {
+          "type": "class",
+          "name": "デヴィル",
+          "count": 1
+        }
+      ],
+      "result": {
+        "type": "class",
+        "name": "ショゴス"
+      },
+      "status": "confirmed"
+    },
+    {
+      "id": "nyogtha",
+      "group": "shoggoth",
+      "materials": [
+        {
+          "type": "class",
+          "name": "ショゴス",
+          "count": 1
+        },
+        {
+          "type": "class",
+          "name": "ゴースト",
+          "count": 1
+        }
+      ],
+      "result": {
+        "type": "class",
+        "name": "ニョグタ"
+      },
+      "status": "confirmed"
+    },
+    {
+      "id": "ubbo-sathla",
+      "group": "shoggoth",
+      "materials": [
+        {
+          "type": "class",
+          "name": "ニョグタ",
+          "count": 1
+        },
+        {
+          "type": "class",
+          "name": "ショゴス",
+          "count": 1
+        }
+      ],
+      "result": {
+        "type": "class",
+        "name": "ウボ・サスラ"
+      },
+      "status": "confirmed"
+    }
+  ]
+}
