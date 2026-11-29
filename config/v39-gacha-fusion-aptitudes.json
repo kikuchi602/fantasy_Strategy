@@ -1,0 +1,687 @@
+{
+  "schemaVersion": 1,
+  "status": "approved-design-not-integrated",
+  "scope": "gacha-only",
+  "notes": [
+    "名称は完全一致。未登録名は先行定義であり実行時に無効化する。",
+    "合成結果名の割当はクラス名と別の識別子として解決する必要がある。",
+    "上位種継承は原則。明示的な割当以外の継承処理は未実装。",
+    "動物・蟲の変異先は既存設定を利用する予定。新規変異先はここでは定義しない。",
+    "GOLEMは合体適格性であり戦闘属性ではない。追加素養IDと上位種の明示割当は初期データ案。"
+  ],
+  "aptitudeDefinitions": {
+    "FIRE": {
+      "name": "炎"
+    },
+    "ICE": {
+      "name": "氷"
+    },
+    "WATER": {
+      "name": "水"
+    },
+    "WIND": {
+      "name": "風"
+    },
+    "EARTH": {
+      "name": "土"
+    },
+    "THUNDER": {
+      "name": "雷"
+    },
+    "POISON": {
+      "name": "毒"
+    },
+    "ACID": {
+      "name": "酸"
+    },
+    "LIGHT": {
+      "name": "光"
+    },
+    "DARK": {
+      "name": "闇"
+    },
+    "METAL": {
+      "name": "金属"
+    },
+    "GOLEM": {
+      "name": "ゴーレム系"
+    },
+    "BLOOD": {
+      "name": "血液"
+    },
+    "MENTAL": {
+      "name": "精神"
+    },
+    "MORPH": {
+      "name": "変形"
+    },
+    "CHAOS": {
+      "name": "混沌"
+    },
+    "PLANT": {
+      "name": "植物"
+    },
+    "FLESH": {
+      "name": "肉体"
+    },
+    "BONE": {
+      "name": "骨"
+    },
+    "CRYSTAL": {
+      "name": "水晶"
+    },
+    "SPIRIT": {
+      "name": "死霊"
+    },
+    "DECAY": {
+      "name": "腐肉"
+    },
+    "VOID": {
+      "name": "虚無"
+    },
+    "ARMOR": {
+      "name": "装甲"
+    },
+    "REGEN": {
+      "name": "再生"
+    },
+    "PETRIFY": {
+      "name": "石化"
+    },
+    "REBIRTH": {
+      "name": "転生"
+    },
+    "PURIFY": {
+      "name": "浄化"
+    },
+    "CURSE": {
+      "name": "呪い"
+    },
+    "ILLUSION": {
+      "name": "幻覚"
+    },
+    "WARD": {
+      "name": "防御"
+    },
+    "BANISH": {
+      "name": "破邪"
+    },
+    "INSIGHT": {
+      "name": "看破"
+    },
+    "BLESS": {
+      "name": "加護"
+    },
+    "DEVOUR": {
+      "name": "捕食"
+    },
+    "FORTITUDE": {
+      "name": "不屈"
+    }
+  },
+  "unitNameAptitudes": {
+    "フレイムアニマル": [
+      "FIRE"
+    ],
+    "フレイムエレメンタル": [
+      "FIRE"
+    ],
+    "ラヴァスライム": [
+      "FIRE"
+    ],
+    "マグマゴーレム": [
+      "FIRE",
+      "EARTH",
+      "GOLEM"
+    ],
+    "サラマンダー": [
+      "FIRE"
+    ],
+    "フェニックス": [
+      "FIRE",
+      "REBIRTH"
+    ],
+    "朱雀": [
+      "FIRE",
+      "LIGHT",
+      "REGEN"
+    ],
+    "フレイムデヴィル": [
+      "FIRE"
+    ],
+    "ヘルフレイムデヴィル": [
+      "FIRE"
+    ],
+    "インフェルノウーズ": [
+      "FIRE"
+    ],
+    "フレイムヤングドラゴン": [
+      "FIRE"
+    ],
+    "フレイムアダルトドラゴン": [
+      "FIRE"
+    ],
+    "フレイムオールドドラゴン": [
+      "FIRE"
+    ],
+    "フレイムエルダードラゴン": [
+      "FIRE"
+    ],
+    "フレイムエインシャントドラゴン": [
+      "FIRE"
+    ],
+    "アークフレイムエレメンタル": [
+      "FIRE"
+    ],
+    "グレーターフレイムエレメンタル": [
+      "FIRE"
+    ],
+    "エルダーフレイムエレメンタル": [
+      "FIRE"
+    ],
+    "フロストアニマル": [
+      "ICE"
+    ],
+    "フロストエレメンタル": [
+      "ICE"
+    ],
+    "アイススライム": [
+      "ICE"
+    ],
+    "アイスゴーレム": [
+      "ICE",
+      "GOLEM"
+    ],
+    "イエティ": [
+      "ICE"
+    ],
+    "フロストデヴィル": [
+      "ICE"
+    ],
+    "ヘルフロストデヴィル": [
+      "ICE"
+    ],
+    "フロストウーズ": [
+      "ICE"
+    ],
+    "フロストヤングドラゴン": [
+      "ICE"
+    ],
+    "フロストアダルトドラゴン": [
+      "ICE"
+    ],
+    "フロストオールドドラゴン": [
+      "ICE"
+    ],
+    "フロストエルダードラゴン": [
+      "ICE"
+    ],
+    "フロストエインシャントドラゴン": [
+      "ICE"
+    ],
+    "アークフロストエレメンタル": [
+      "ICE"
+    ],
+    "グレーターフロストエレメンタル": [
+      "ICE"
+    ],
+    "エルダーフロストエレメンタル": [
+      "ICE"
+    ],
+    "シーアニマル": [
+      "WATER"
+    ],
+    "ウォーターエレメンタル": [
+      "WATER"
+    ],
+    "マッドゴーレム": [
+      "WATER",
+      "EARTH",
+      "GOLEM"
+    ],
+    "青龍": [
+      "WATER",
+      "WIND"
+    ],
+    "応龍": [
+      "WATER",
+      "WIND"
+    ],
+    "玄武": [
+      "WATER",
+      "WARD"
+    ],
+    "アークウォーターエレメンタル": [
+      "WATER"
+    ],
+    "グレーターウォーターエレメンタル": [
+      "WATER"
+    ],
+    "エルダーウォーターエレメンタル": [
+      "WATER"
+    ],
+    "ウィンドアニマル": [
+      "WIND"
+    ],
+    "エアエレメンタル": [
+      "WIND"
+    ],
+    "ワイバーン": [
+      "WIND",
+      "POISON"
+    ],
+    "マンティコア": [
+      "WIND",
+      "POISON"
+    ],
+    "グリフォン": [
+      "WIND"
+    ],
+    "窮奇": [
+      "WIND"
+    ],
+    "ストームヤングドラゴン": [
+      "WIND",
+      "THUNDER"
+    ],
+    "ストームアダルトドラゴン": [
+      "WIND",
+      "THUNDER"
+    ],
+    "ストームオールドドラゴン": [
+      "WIND",
+      "THUNDER"
+    ],
+    "ストームエルダードラゴン": [
+      "WIND",
+      "THUNDER"
+    ],
+    "ストームエインシャントドラゴン": [
+      "WIND",
+      "THUNDER"
+    ],
+    "アークエアエレメンタル": [
+      "WIND"
+    ],
+    "グレーターエアエレメンタル": [
+      "WIND"
+    ],
+    "エルダーエアエレメンタル": [
+      "WIND"
+    ],
+    "ストーンアニマル": [
+      "EARTH"
+    ],
+    "アースエレメンタル": [
+      "EARTH"
+    ],
+    "クリスタルスライム": [
+      "EARTH"
+    ],
+    "クレイゴーレム": [
+      "EARTH",
+      "GOLEM"
+    ],
+    "ストーンゴーレム": [
+      "EARTH",
+      "GOLEM"
+    ],
+    "サンドゴーレム": [
+      "EARTH",
+      "GOLEM"
+    ],
+    "クリスタルゴーレム": [
+      "EARTH",
+      "GOLEM",
+      "CRYSTAL"
+    ],
+    "ドレイク": [
+      "EARTH"
+    ],
+    "ブレット": [
+      "EARTH"
+    ],
+    "ストーンワーム": [
+      "EARTH"
+    ],
+    "ジュエリー": [
+      "EARTH"
+    ],
+    "アークアースエレメンタル": [
+      "EARTH"
+    ],
+    "グレーターアースエレメンタル": [
+      "EARTH"
+    ],
+    "エルダーアースエレメンタル": [
+      "EARTH"
+    ],
+    "スパークアニマル": [
+      "THUNDER"
+    ],
+    "エレクトロアニマル": [
+      "THUNDER"
+    ],
+    "サンダーエレメンタル": [
+      "THUNDER"
+    ],
+    "サンダースライム": [
+      "THUNDER"
+    ],
+    "エレクトロデヴィル": [
+      "THUNDER"
+    ],
+    "ヘルエレクトロデヴィル": [
+      "THUNDER"
+    ],
+    "プラズマウーズ": [
+      "THUNDER"
+    ],
+    "ポイズンアニマル": [
+      "POISON"
+    ],
+    "ポイズンエレメンタル": [
+      "POISON"
+    ],
+    "スパイダー": [
+      "POISON"
+    ],
+    "スコーピオン": [
+      "POISON"
+    ],
+    "ポイズンスライム": [
+      "POISON"
+    ],
+    "アシッドアニマル": [
+      "ACID"
+    ],
+    "アシッドエレメンタル": [
+      "ACID"
+    ],
+    "グレイウーズ": [
+      "ACID"
+    ],
+    "ブラックプディング": [
+      "ACID"
+    ],
+    "ソルアニマル": [
+      "LIGHT"
+    ],
+    "ライトエレメンタル": [
+      "LIGHT"
+    ],
+    "エンジェル": [
+      "LIGHT"
+    ],
+    "ルミナスウーズ": [
+      "LIGHT"
+    ],
+    "ユニコーン": [
+      "LIGHT",
+      "PURIFY"
+    ],
+    "白虎": [
+      "LIGHT",
+      "BANISH"
+    ],
+    "白沢": [
+      "LIGHT",
+      "INSIGHT"
+    ],
+    "麒麟": [
+      "LIGHT",
+      "BLESS"
+    ],
+    "ラディアントエッセンス": [
+      "LIGHT"
+    ],
+    "ムーンアニマル": [
+      "DARK"
+    ],
+    "ダークエレメンタル": [
+      "DARK"
+    ],
+    "デヴィル": [
+      "DARK"
+    ],
+    "アイアンゴーレム": [
+      "METAL",
+      "GOLEM"
+    ],
+    "ミスリルゴーレム": [
+      "METAL",
+      "GOLEM"
+    ],
+    "アダマンティンゴーレム": [
+      "METAL",
+      "GOLEM"
+    ],
+    "メタルスライム": [
+      "METAL"
+    ],
+    "メタリックウーズ": [
+      "METAL"
+    ],
+    "ゴーレム": [
+      "GOLEM"
+    ],
+    "ウッドゴーレム": [
+      "GOLEM",
+      "PLANT"
+    ],
+    "フレッシュゴーレム": [
+      "GOLEM",
+      "FLESH",
+      "DECAY"
+    ],
+    "ボーンゴーレム": [
+      "GOLEM",
+      "BONE"
+    ],
+    "ヴァンパイア": [
+      "BLOOD"
+    ],
+    "トゥルーヴァンパイア": [
+      "BLOOD"
+    ],
+    "ブラッドデヴィル": [
+      "BLOOD"
+    ],
+    "ブラッドウーズ": [
+      "BLOOD"
+    ],
+    "イモータルイコル": [
+      "BLOOD"
+    ],
+    "フェイ": [
+      "MENTAL"
+    ],
+    "エモーションウーズ": [
+      "MENTAL"
+    ],
+    "スフィンクス": [
+      "MENTAL"
+    ],
+    "鵺": [
+      "MENTAL"
+    ],
+    "九尾狐": [
+      "MENTAL"
+    ],
+    "スライム": [
+      "MORPH"
+    ],
+    "モーフスライム": [
+      "MORPH"
+    ],
+    "アダプティブスライム": [
+      "MORPH"
+    ],
+    "ショゴスタイプ": [
+      "CHAOS"
+    ],
+    "ショゴス": [
+      "CHAOS"
+    ],
+    "ニョグタ": [
+      "CHAOS"
+    ],
+    "ウボ・サスラ": [
+      "CHAOS"
+    ],
+    "混沌": [
+      "CHAOS",
+      "ILLUSION"
+    ],
+    "トレント": [
+      "PLANT"
+    ],
+    "スケルトン": [
+      "BONE"
+    ],
+    "ゴースト": [
+      "SPIRIT"
+    ],
+    "レイス": [
+      "SPIRIT"
+    ],
+    "リッチ": [
+      "SPIRIT"
+    ],
+    "ゾンビ": [
+      "DECAY"
+    ],
+    "レヴナント": [
+      "DECAY"
+    ],
+    "ヴォイドヤングドラゴン": [
+      "VOID"
+    ],
+    "ヴォイドアダルトドラゴン": [
+      "VOID"
+    ],
+    "ヴォイドオールドドラゴン": [
+      "VOID"
+    ],
+    "ヴォイドエルダードラゴン": [
+      "VOID"
+    ],
+    "ヴォイドエインシャントドラゴン": [
+      "VOID"
+    ],
+    "ビートル": [
+      "ARMOR"
+    ],
+    "スタッグビートル": [
+      "ARMOR"
+    ],
+    "クラブ": [
+      "ARMOR"
+    ],
+    "ハイドラ": [
+      "REGEN"
+    ],
+    "バシリスク": [
+      "PETRIFY"
+    ],
+    "バイコーン": [
+      "CURSE"
+    ],
+    "ディスプレイサービースト": [
+      "ILLUSION"
+    ],
+    "饕餮": [
+      "DEVOUR"
+    ],
+    "檮杌": [
+      "FORTITUDE"
+    ]
+  },
+  "slimeMutations": [
+    {
+      "mainClass": "スライム",
+      "requiredAnyAptitude": [
+        "POISON"
+      ],
+      "resultClass": "ポイズンスライム"
+    },
+    {
+      "mainClass": "スライム",
+      "requiredAnyAptitude": [
+        "FIRE"
+      ],
+      "resultClass": "ラヴァスライム"
+    },
+    {
+      "mainClass": "スライム",
+      "requiredAnyAptitude": [
+        "EARTH"
+      ],
+      "resultClass": "クリスタルスライム"
+    },
+    {
+      "mainClass": "スライム",
+      "requiredAnyAptitude": [
+        "ICE"
+      ],
+      "resultClass": "アイススライム"
+    },
+    {
+      "mainClass": "スライム",
+      "requiredAnyAptitude": [
+        "MORPH"
+      ],
+      "resultClass": "モーフスライム"
+    },
+    {
+      "mainClass": "スライム",
+      "requiredAnyAptitude": [
+        "ACID"
+      ],
+      "resultClass": "グレイウーズ"
+    },
+    {
+      "mainClass": "スライム",
+      "requiredAnyAptitude": [
+        "THUNDER"
+      ],
+      "resultClass": "サンダースライム"
+    },
+    {
+      "mainClass": "スライム",
+      "requiredAnyAptitude": [
+        "GOLEM",
+        "METAL"
+      ],
+      "resultClass": "メタルスライム"
+    },
+    {
+      "mainClass": "スライム",
+      "requiredAnyAptitude": [
+        "LIGHT"
+      ],
+      "resultClass": "ルミナスウーズ"
+    },
+    {
+      "mainClass": "スライム",
+      "requiredAnyAptitude": [
+        "BLOOD"
+      ],
+      "resultClass": "ブラッドウーズ"
+    },
+    {
+      "mainClass": "スライム",
+      "requiredAnyAptitude": [
+        "MENTAL"
+      ],
+      "resultClass": "エモーションウーズ"
+    },
+    {
+      "mainClass": "ショゴスタイプ",
+      "requiredAnyAptitude": [
+        "CHAOS"
+      ],
+      "resultClass": "ショゴス"
+    }
+  ]
+}
