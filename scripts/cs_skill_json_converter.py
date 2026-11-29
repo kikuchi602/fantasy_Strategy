@@ -46,7 +46,7 @@ from typing import Any, Dict, Iterable, List, Optional, Tuple
 from xml.etree import ElementTree as ET
 from zipfile import ZipFile
 
-VERSION = "1.2"
+VERSION = "1.3"
 DEFAULT_OUTPUT = Path("スキル一覧.json")
 
 MAIN_NS = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
@@ -424,6 +424,48 @@ def load_design_effects(xlsx):
             if i > 1 and _clean_text(row.get(1))}
 
 
+def design_condition_factors(condition, restriction, warn):
+    """Recognize only explicit design categories or existing unambiguous conditions."""
+    from decimal import Decimal
+    rates = {"特定地形": "1.20", "敵が特定状態": "1.20", "自身が特定状態": "1.25",
+             "HP50%以下": "1.25", "HP25%以下": "1.50", "特定スキル使用後": "1.25"}
+    weapon_conditions = {f"{element}の武器" for element in ("炎", "氷", "雷", "酸", "風", "岩", "光", "闇")}
+    terrain_conditions = {"森", "洞窟", "湿地", "火山", "平地", "水辺", "溶岩", "雪原", "荒野", "岩場", "丘陵"}
+    categories = set()
+    if condition not in (None, ""):
+        for term in re.split(r"[/／]", str(condition)):
+            term = term.strip()
+            if term in weapon_conditions or term in ("通常使用", "武器指定", "攻撃手段指定", "系統指定", "属性指定"):
+                continue
+            if term in terrain_conditions:
+                categories.add("特定地形")
+            elif term in rates:
+                categories.add(term)
+            else:
+                warn(f"individual use condition multiplier needs review: {term}")
+    if "HP25%以下" in categories:
+        categories.discard("HP50%以下")
+    factors = [("使用条件:" + key, Decimal(rates[key])) for key in rates if key in categories]
+    if restriction is True or str(restriction).strip() in ("TRUE", "あり"):
+        factors.append(("使用制約", Decimal("1.15")))
+    elif restriction not in (None, "", False, "FALSE", "なし"):
+        warn(f"individual use restriction multiplier needs review: {restriction}")
+    return factors
+
+
+def design_blast_multiplier(shape, radius):
+    """Radius is in map tiles, not the range-stat unit (10 per tile)."""
+    from decimal import Decimal
+    if shape not in ("三角形", "周囲"):
+        raise ValueError(f"unknown blast shape: {shape}")
+    if type(radius) not in (int, float) or not math.isfinite(radius) or radius < 0:
+        raise ValueError(f"invalid blast radius: {radius}")
+    rate = Decimal(1) - Decimal(str(radius)) * (Decimal("0.05") if shape == "三角形" else Decimal("0.10"))
+    if rate <= 0:
+        raise ValueError("extreme blast radius requires individual design; no minimum multiplier is confirmed")
+    return rate
+
+
 def calculate_design_power(parsed, detail, effect_name, effect_rates):
     """Return staging fields and calculation audit. Never infer a missing Tier or Rank."""
     from decimal import Decimal, ROUND_HALF_UP
@@ -455,6 +497,10 @@ def calculate_design_power(parsed, detail, effect_name, effect_rates):
     else:
         raise ValueError(f"unknown attack type: {mode!r}")
     # Recovery on drain skills is a separate fixed value, not an attack allocation.
+    invalid_parts = {k: v for k, v in out.items() if k in DESIGN_FIELDS
+                     and type(v) in (int, float) and (not math.isfinite(v) or v < 0)}
+    if invalid_parts:
+        raise ValueError(f"invalid negative or non-finite allocation: {invalid_parts!r}")
     parts = {k: v for k, v in out.items() if k in DESIGN_FIELDS
              and type(v) in (int, float) and v > 0}
     if not parts or sum(Decimal(str(v)) for v in parts.values()) != 100:
@@ -508,11 +554,23 @@ def calculate_design_power(parsed, detail, effect_name, effect_rates):
                 factor("多段", Decimal(per_hit) / 100)
     else:
         warn(f"unsupported hit count: {hit!r}")
-    if any(k in out for k in ("炸裂", "着弾範囲")):
-        # The unit and shape of old radius fields vary; do not guess the conversion.
-        warn("blast shape/radius correction needs review")
-    if out.get("条件") or out.get("使用制約"):
-        warn("individual use condition multiplier needs review")
+    # The ordinary attack runtime uses 炸裂 as a radius in tiles. Barrier
+    # skills use different units; attack area type is not a blast shape.
+    if "着弾範囲" in out:
+        warn("blast shape/radius correction needs review: explicit landing area notation")
+    elif "炸裂" in out:
+        radius = out["炸裂"]
+        if out.get("範囲") in (None, "", "単体", "周囲"):
+            try:
+                factor("着弾範囲:周囲", design_blast_multiplier("周囲", radius))
+            except ValueError as exc:
+                warn(str(exc))
+        else:
+            warn("blast shape/radius correction needs review: attack area differs")
+    for name, multiplier in design_condition_factors(out.get("条件"), out.get("使用制約"), warn):
+        factor(name, multiplier)
+    if out.get("使用条件"):
+        warn("explicit use condition notation needs review")
     if "全力" in out:
         warn("全力 has no confirmed design multiplier")
     component_factors = {}
@@ -538,8 +596,8 @@ def calculate_design_power(parsed, detail, effect_name, effect_rates):
     tokens = []
     replaced = set()
     for token in _split_tokens(detail):
-        match = re.fullmatch(r"([^:\s]+):(.+)", token) or re.fullmatch(r"(.+?)([+-])(?:\d|\.).*", token)
-        key = match[1] if match else None
+        token_values, _, _ = parse_data_field(token)
+        key = next(iter(token_values), None)
         if key in parts:
             if key not in replaced:
                 tokens.append(f"{key}+{out[key]}")
