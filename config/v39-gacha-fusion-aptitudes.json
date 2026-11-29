@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "status": "approved-design-not-integrated",
   "scope": "gacha-only",
   "notes": [
@@ -8,7 +8,8 @@
     "上位種継承は原則。明示的な割当以外の継承処理は未実装。",
     "動物・蟲の変異先は既存設定を利用する予定。新規変異先はここでは定義しない。",
     "GOLEMは合体適格性であり戦闘属性ではない。追加素養IDと上位種の明示割当は初期データ案。",
-    "ワイバーンの飛行とドレイクの地上生活のみでは風・土素養を付与しない。属性派生名は仮称で正式名未確認。"
+    "ワイバーンの飛行とドレイクの地上生活のみでは風・土素養を付与しない。属性派生名は仮称で正式名未確認。",
+    "合体先の条件は v39-gacha-fusion-targets.json に分離。旧 slimeMutations 12条件は同ファイルへ移行済み。"
   ],
   "aptitudeDefinitions": {
     "FIRE": {
@@ -624,92 +625,5 @@
     "水ドレイク": [
       "WATER"
     ]
-  },
-  "slimeMutations": [
-    {
-      "mainClass": "スライム",
-      "requiredAnyAptitude": [
-        "POISON"
-      ],
-      "resultClass": "ポイズンスライム"
-    },
-    {
-      "mainClass": "スライム",
-      "requiredAnyAptitude": [
-        "FIRE"
-      ],
-      "resultClass": "ラヴァスライム"
-    },
-    {
-      "mainClass": "スライム",
-      "requiredAnyAptitude": [
-        "EARTH"
-      ],
-      "resultClass": "クリスタルスライム"
-    },
-    {
-      "mainClass": "スライム",
-      "requiredAnyAptitude": [
-        "ICE"
-      ],
-      "resultClass": "アイススライム"
-    },
-    {
-      "mainClass": "スライム",
-      "requiredAnyAptitude": [
-        "MORPH"
-      ],
-      "resultClass": "モーフスライム"
-    },
-    {
-      "mainClass": "スライム",
-      "requiredAnyAptitude": [
-        "ACID"
-      ],
-      "resultClass": "グレイウーズ"
-    },
-    {
-      "mainClass": "スライム",
-      "requiredAnyAptitude": [
-        "THUNDER"
-      ],
-      "resultClass": "サンダースライム"
-    },
-    {
-      "mainClass": "スライム",
-      "requiredAnyAptitude": [
-        "GOLEM",
-        "METAL"
-      ],
-      "resultClass": "メタルスライム"
-    },
-    {
-      "mainClass": "スライム",
-      "requiredAnyAptitude": [
-        "LIGHT"
-      ],
-      "resultClass": "ルミナスウーズ"
-    },
-    {
-      "mainClass": "スライム",
-      "requiredAnyAptitude": [
-        "BLOOD"
-      ],
-      "resultClass": "ブラッドウーズ"
-    },
-    {
-      "mainClass": "スライム",
-      "requiredAnyAptitude": [
-        "MENTAL"
-      ],
-      "resultClass": "エモーションウーズ"
-    },
-    {
-      "mainClass": "ショゴスタイプ",
-      "requiredAnyAptitude": [
-        "CHAOS"
-      ],
-      "resultClass": "ショゴス"
-    }
-  ]
+  }
 }

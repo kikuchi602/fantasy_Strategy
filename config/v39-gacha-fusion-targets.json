@@ -1,0 +1,506 @@
+{
+  "schemaVersion": 1,
+  "status": "approved-design-not-integrated",
+  "scope": "gacha-only",
+  "aptitudeMaster": "v39-gacha-fusion-aptitudes.json",
+  "legacyRecipeMaster": "v39-gacha-fusion-recipes.json",
+  "notes": [
+    "合体先が保有する素養と合体に必要な条件は別管理。条件は素材枠ごとに評価する。",
+    "現行の追加レシピ閲覧・通常合体には未接続。旧レシピは閲覧互換のため維持し、supersedesLegacyRecipeIds は将来接続時の重複防止用。",
+    "素材枠の条件は all/any による組み合わせ。葉は type と name（tier の場合は value）を持つ。未対応条件は実行不可とする。",
+    "各素材枠の count は異なる個体の必要数。全枠で同一個体を重複使用しない。",
+    "粘体の基礎クラス置換・Lv配分・画像確認は未確定/未確認。実行処理には接続しない。"
+  ],
+  "recipes": [
+    {
+      "id": "slime-poison",
+      "status": "confirmed",
+      "result": {
+        "type": "class",
+        "name": "ポイズンスライム"
+      },
+      "materials": [
+        {
+          "role": "main",
+          "count": 1,
+          "conditions": {
+            "all": [
+              {
+                "type": "class",
+                "name": "スライム"
+              }
+            ]
+          }
+        },
+        {
+          "role": "sub",
+          "count": 1,
+          "conditions": {
+            "any": [
+              {
+                "type": "aptitude",
+                "name": "POISON"
+              }
+            ]
+          }
+        }
+      ],
+      "supersedesLegacyRecipeIds": [
+        "slime-poison"
+      ],
+      "pending": [
+        "slimeClassReplacement",
+        "levelAllocation",
+        "artworkVerification"
+      ]
+    },
+    {
+      "id": "slime-lava",
+      "status": "confirmed",
+      "result": {
+        "type": "class",
+        "name": "ラヴァスライム"
+      },
+      "materials": [
+        {
+          "role": "main",
+          "count": 1,
+          "conditions": {
+            "all": [
+              {
+                "type": "class",
+                "name": "スライム"
+              }
+            ]
+          }
+        },
+        {
+          "role": "sub",
+          "count": 1,
+          "conditions": {
+            "any": [
+              {
+                "type": "aptitude",
+                "name": "FIRE"
+              }
+            ]
+          }
+        }
+      ],
+      "supersedesLegacyRecipeIds": [
+        "slime-lava"
+      ],
+      "pending": [
+        "slimeClassReplacement",
+        "levelAllocation",
+        "artworkVerification"
+      ]
+    },
+    {
+      "id": "slime-crystal",
+      "status": "confirmed",
+      "result": {
+        "type": "class",
+        "name": "クリスタルスライム"
+      },
+      "materials": [
+        {
+          "role": "main",
+          "count": 1,
+          "conditions": {
+            "all": [
+              {
+                "type": "class",
+                "name": "スライム"
+              }
+            ]
+          }
+        },
+        {
+          "role": "sub",
+          "count": 1,
+          "conditions": {
+            "any": [
+              {
+                "type": "aptitude",
+                "name": "EARTH"
+              }
+            ]
+          }
+        }
+      ],
+      "supersedesLegacyRecipeIds": [
+        "slime-crystal"
+      ],
+      "pending": [
+        "slimeClassReplacement",
+        "levelAllocation",
+        "artworkVerification"
+      ]
+    },
+    {
+      "id": "slime-ice",
+      "status": "confirmed",
+      "result": {
+        "type": "class",
+        "name": "アイススライム"
+      },
+      "materials": [
+        {
+          "role": "main",
+          "count": 1,
+          "conditions": {
+            "all": [
+              {
+                "type": "class",
+                "name": "スライム"
+              }
+            ]
+          }
+        },
+        {
+          "role": "sub",
+          "count": 1,
+          "conditions": {
+            "any": [
+              {
+                "type": "aptitude",
+                "name": "ICE"
+              }
+            ]
+          }
+        }
+      ],
+      "supersedesLegacyRecipeIds": [
+        "slime-ice"
+      ],
+      "pending": [
+        "slimeClassReplacement",
+        "levelAllocation",
+        "artworkVerification"
+      ]
+    },
+    {
+      "id": "slime-morph",
+      "status": "confirmed",
+      "result": {
+        "type": "class",
+        "name": "モーフスライム"
+      },
+      "materials": [
+        {
+          "role": "main",
+          "count": 1,
+          "conditions": {
+            "all": [
+              {
+                "type": "class",
+                "name": "スライム"
+              }
+            ]
+          }
+        },
+        {
+          "role": "sub",
+          "count": 1,
+          "conditions": {
+            "any": [
+              {
+                "type": "aptitude",
+                "name": "MORPH"
+              }
+            ]
+          }
+        }
+      ],
+      "supersedesLegacyRecipeIds": [
+        "slime-morph"
+      ],
+      "pending": [
+        "slimeClassReplacement",
+        "levelAllocation",
+        "artworkVerification"
+      ]
+    },
+    {
+      "id": "slime-grey",
+      "status": "confirmed",
+      "result": {
+        "type": "class",
+        "name": "グレイウーズ"
+      },
+      "materials": [
+        {
+          "role": "main",
+          "count": 1,
+          "conditions": {
+            "all": [
+              {
+                "type": "class",
+                "name": "スライム"
+              }
+            ]
+          }
+        },
+        {
+          "role": "sub",
+          "count": 1,
+          "conditions": {
+            "any": [
+              {
+                "type": "aptitude",
+                "name": "ACID"
+              }
+            ]
+          }
+        }
+      ],
+      "pending": [
+        "slimeClassReplacement",
+        "levelAllocation",
+        "artworkVerification"
+      ]
+    },
+    {
+      "id": "slime-thunder",
+      "status": "confirmed",
+      "result": {
+        "type": "class",
+        "name": "サンダースライム"
+      },
+      "materials": [
+        {
+          "role": "main",
+          "count": 1,
+          "conditions": {
+            "all": [
+              {
+                "type": "class",
+                "name": "スライム"
+              }
+            ]
+          }
+        },
+        {
+          "role": "sub",
+          "count": 1,
+          "conditions": {
+            "any": [
+              {
+                "type": "aptitude",
+                "name": "THUNDER"
+              }
+            ]
+          }
+        }
+      ],
+      "pending": [
+        "slimeClassReplacement",
+        "levelAllocation",
+        "artworkVerification"
+      ]
+    },
+    {
+      "id": "slime-metal",
+      "status": "confirmed",
+      "result": {
+        "type": "class",
+        "name": "メタルスライム"
+      },
+      "materials": [
+        {
+          "role": "main",
+          "count": 1,
+          "conditions": {
+            "all": [
+              {
+                "type": "class",
+                "name": "スライム"
+              }
+            ]
+          }
+        },
+        {
+          "role": "sub",
+          "count": 1,
+          "conditions": {
+            "any": [
+              {
+                "type": "aptitude",
+                "name": "GOLEM"
+              },
+              {
+                "type": "aptitude",
+                "name": "METAL"
+              }
+            ]
+          }
+        }
+      ],
+      "pending": [
+        "slimeClassReplacement",
+        "levelAllocation",
+        "artworkVerification"
+      ]
+    },
+    {
+      "id": "slime-luminous",
+      "status": "confirmed",
+      "result": {
+        "type": "class",
+        "name": "ルミナスウーズ"
+      },
+      "materials": [
+        {
+          "role": "main",
+          "count": 1,
+          "conditions": {
+            "all": [
+              {
+                "type": "class",
+                "name": "スライム"
+              }
+            ]
+          }
+        },
+        {
+          "role": "sub",
+          "count": 1,
+          "conditions": {
+            "any": [
+              {
+                "type": "aptitude",
+                "name": "LIGHT"
+              }
+            ]
+          }
+        }
+      ],
+      "pending": [
+        "slimeClassReplacement",
+        "levelAllocation",
+        "artworkVerification"
+      ]
+    },
+    {
+      "id": "slime-blood",
+      "status": "confirmed",
+      "result": {
+        "type": "class",
+        "name": "ブラッドウーズ"
+      },
+      "materials": [
+        {
+          "role": "main",
+          "count": 1,
+          "conditions": {
+            "all": [
+              {
+                "type": "class",
+                "name": "スライム"
+              }
+            ]
+          }
+        },
+        {
+          "role": "sub",
+          "count": 1,
+          "conditions": {
+            "any": [
+              {
+                "type": "aptitude",
+                "name": "BLOOD"
+              }
+            ]
+          }
+        }
+      ],
+      "pending": [
+        "slimeClassReplacement",
+        "levelAllocation",
+        "artworkVerification"
+      ]
+    },
+    {
+      "id": "slime-emotion",
+      "status": "confirmed",
+      "result": {
+        "type": "class",
+        "name": "エモーションウーズ"
+      },
+      "materials": [
+        {
+          "role": "main",
+          "count": 1,
+          "conditions": {
+            "all": [
+              {
+                "type": "class",
+                "name": "スライム"
+              }
+            ]
+          }
+        },
+        {
+          "role": "sub",
+          "count": 1,
+          "conditions": {
+            "any": [
+              {
+                "type": "aptitude",
+                "name": "MENTAL"
+              }
+            ]
+          }
+        }
+      ],
+      "pending": [
+        "slimeClassReplacement",
+        "levelAllocation",
+        "artworkVerification"
+      ]
+    },
+    {
+      "id": "shoggoth",
+      "status": "confirmed",
+      "result": {
+        "type": "class",
+        "name": "ショゴス"
+      },
+      "materials": [
+        {
+          "role": "main",
+          "count": 1,
+          "conditions": {
+            "all": [
+              {
+                "type": "class",
+                "name": "ショゴスタイプ"
+              }
+            ]
+          }
+        },
+        {
+          "role": "sub",
+          "count": 1,
+          "conditions": {
+            "any": [
+              {
+                "type": "aptitude",
+                "name": "CHAOS"
+              }
+            ]
+          }
+        }
+      ],
+      "supersedesLegacyRecipeIds": [
+        "shoggoth"
+      ],
+      "pending": [
+        "slimeClassReplacement",
+        "levelAllocation",
+        "artworkVerification"
+      ]
+    }
+  ]
+}
