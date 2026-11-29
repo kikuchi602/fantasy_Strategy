@@ -1,0 +1,15 @@
+{
+  "columns": 4,
+  "rows": 3,
+  "frames": 12,
+  "duration": 2.8,
+  "loop": true,
+  "frameDurationMs": 233.33333333333334,
+  "imageFormat": "webp",
+  "webpQuality": 100,
+  "width": 1024,
+  "height": 384,
+  "files": {
+    "weather": "霧_シート.webp"
+  }
+}

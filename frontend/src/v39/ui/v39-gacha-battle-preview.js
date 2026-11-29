@@ -2,6 +2,7 @@ import field from "../../../../config/v39-gacha-field.json";
 import {resolveUnitArtwork} from "../../lib/map-entity-artwork.js";
 import {MAP_ENTITY_SIZE_RULES,resolveV39UnitImageScale} from "../../lib/map-entity-size-rules.js";
 import {V39_GACHA_FIELD_TILES,fitGachaFighters} from "../../lib/v39-gacha-field-rules.js";
+import {resolveV39GachaFieldArtwork} from "../../lib/v39-gacha-field-artwork.js";
 import {resolveAttackApCost} from "../../lib/v39-combat-engine.js";
 import {createV39GachaMatch} from "../combat/v39-gacha-match.js";
 import {createV39GachaEffects} from "../combat/v39-gacha-effects.js";
@@ -20,7 +21,7 @@ const assetsByFilename=new Map(Object.entries(fieldImages).map(([path,url])=>[pa
 const formats=["webp","png","jpg","jpeg","avif"];
 const tabs=[["status","能力"],["basic","基本"],["skills","スキル"]];
 
-function layerImage(name,layer) {
+function legacyLayerImage(name,layer) {
   const stem=`${name}_${layerNames[layer]}`;
   return formats.map(extension=>assetsByFilename.get(`${stem}.${extension}`)).find(Boolean);
 }
@@ -54,10 +55,10 @@ export function createV39GachaBattlePreview(roster,selectedId,enemy,onBack) {
       <header class="v39-gacha-battle-header"><h2>バトル</h2><select aria-label="フィールド" data-v39-battle-field></select></header>
       <div class="v39-gacha-battle-stage" aria-label="横一列12マスのフィールド">
         <div data-layer="background" aria-hidden="true"></div>
-        <div data-layer="object1" aria-hidden="true"></div>
-        <div data-layer="object2" aria-hidden="true"></div>
         <div class="v39-gacha-battle-world">
           <div data-layer="ground" aria-hidden="true"></div>
+          <div data-layer="object1" aria-hidden="true"></div>
+          <div data-layer="object2" aria-hidden="true"></div>
           <div class="v39-gacha-battle-grid">${Array.from({length:V39_GACHA_FIELD_TILES},(_,i)=>
             `<button type="button" data-v39-battle-tile="${i}" aria-label="${i+1}マス目">${i+1}</button>`).join("")}</div>
           <button type="button" data-v39-battle-sprite="0" class="v39-gacha-battle-unit" aria-label="味方を選択"></button>
@@ -136,8 +137,11 @@ export function createV39GachaBattlePreview(roster,selectedId,enemy,onBack) {
   fieldSelect.value=field.names.includes(field.name)?field.name:field.names[0];
   function updateLayers() {
     match.setField(fieldSelect.value);
+    const artwork=resolveV39GachaFieldArtwork(field,fieldSelect.value,import.meta.env.BASE_URL);
     for(const element of stage.querySelectorAll("[data-layer]")){
-      const url=layerImage(fieldSelect.value,element.dataset.layer);
+      const layer=element.dataset.layer;
+      const url=artwork[layer]??legacyLayerImage(fieldSelect.value,layer);
+      element.classList.toggle("v39-gacha-artwork-layer",Boolean(artwork[layer]));
       element.style.backgroundImage=url?`url("${url}")`:"";
     }
     updateStage();

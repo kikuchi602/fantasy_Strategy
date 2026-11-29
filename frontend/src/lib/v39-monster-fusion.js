@@ -14,7 +14,6 @@ import {getV39StorageFacilities} from './v39-facility-storage.js';
 import {isV39InvalidDataToken} from './v39-class-rules.js';
 import {resolveV39FusionRequirementNames} from './v39-fusion-material-types.js';
 import {resolveV39RaceDefinition} from './v39-race-definitions.js';
-import {動物属性クラス対応} from './animal-artwork-config.js';
 
 export const V39_GACHA_EXP_FUSION_ID = 'gacha-exp-fusion';
 const gachaExpFusionRecipe = {id:V39_GACHA_EXP_FUSION_ID,合成結果:'レシピなしの合成'};
@@ -195,13 +194,15 @@ export function getV39AvailableGachaFusionRecipes(state,playerId,roster){
   });
 }
 
-export function getV39AvailableGachaMutationRecipes(state,playerId){
+export function getV39AvailableGachaMutationTargets(state,playerId,mainId){
   if(state.gachaPreparation!==true||state.activePlayerId!==playerId)return [];
   const {faction}=inspectV39FusionAccess(state,playerId,undefined,'prebattle');
   const units=(faction?.units||[]).filter(unit=>
     !inspectV39FusionMaterial(state,playerId,undefined,unit,defaults,'prebattle').length);
-  const recipes=new Map();
+  const targets=[];
   for(const main of units){
+    if(mainId&&main.id!==mainId)continue;
+    const outcomes=new Map();
     for(const sub of units){
       if(main.id===sub.id)continue;
       const materialIds=[main.id,sub.id];
@@ -211,17 +212,15 @@ export function getV39AvailableGachaMutationRecipes(state,playerId){
         const appearanceClass=getV39GachaFusionAppearanceClasses(main,outcome).includes(outcome.className)?outcome.className:'';
         const result=inspectGachaExpFusion(state,playerId,materialIds,outcome.id,appearanceClass);
         if(!result.available)continue;
-        const id=`gacha-mutation:${JSON.stringify([main.race,sub.race,outcome.id,outcome.className])}`;
-        if(!recipes.has(id)){
-          const variant=動物属性クラス対応[outcome.className]||outcome.className;
-          recipes.set(id,{id,outcomeId:outcome.id,appearanceClass,label:`${main.name}＋${sub.name} → ${variant}${main.name}`,
-            note:outcome.label,preview:result.preview,pairs:[]});
-        }
-        recipes.get(id).pairs.push(materialIds);
+        if(!outcomes.has(outcome.id))outcomes.set(outcome.id,{
+          id:outcome.id,label:outcome.label,appearanceClass,preview:result.preview,subIds:[]
+        });
+        outcomes.get(outcome.id).subIds.push(sub.id);
       }
     }
+    if(outcomes.size)targets.push({main,outcomes:[...outcomes.values()]});
   }
-  return [...recipes.values()];
+  return targets;
 }
 
 function inspectGachaExpFusion(state,playerId,materialIds,outcomeId,appearanceClass){
@@ -241,7 +240,8 @@ function inspectGachaExpFusion(state,playerId,materialIds,outcomeId,appearanceCl
   const outcomes=reasons.length?[]:getV39GachaFusionOutcomes(main,sub);
   const outcome=outcomes.find(row=>row.id===outcomeId)||(!outcomeId&&outcomes.length===1?outcomes[0]:null);
   const appearanceClasses=outcome?getV39GachaFusionAppearanceClasses(main,outcome):[];
-  const defaultAppearance=appearanceClasses.includes(main?.fusionAppearanceClass)?main.fusionAppearanceClass:appearanceClasses[0];
+  const preferredAppearance=outcome?.id.startsWith('body:')?outcome.className:main?.fusionAppearanceClass;
+  const defaultAppearance=appearanceClasses.includes(preferredAppearance)?preferredAppearance:appearanceClasses[0];
   if(!reasons.length&&!outcome)reasons.push('合成結果を選んでください');
   if(appearanceClass&&!appearanceClasses.includes(appearanceClass))reasons.push('この外見は合成結果に対応していません');
   const appearance=appearanceClass||defaultAppearance;

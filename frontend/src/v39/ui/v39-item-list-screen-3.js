@@ -21,9 +21,11 @@ export function renderV39ItemListScreen3({
   if (recipes) {
     return `<section class="fusion-recipe-picker v39-item-list-screen-3" role="dialog" aria-modal="true" aria-labelledby="${headingId}">
       <header><h3 id="${headingId}">${escapeHtml(title)}</h3>${actionButton(closeAction)}</header>
-      <div class="fusion-recipe-list">${recipes.map(recipe => `<button type="button" class="fusion-recipe-card"${dataAttribute(recipeAttribute, recipe.id)}>
-        ${recipe.preview}<span><strong>${escapeHtml(recipe.label)}</strong>${recipe.notes.map(note => `<small>${escapeHtml(note)}</small>`).join("")}</span>
-      </button>`).join("") || `<p>${escapeHtml(emptyText)}</p>`}</div>
+      <div class="fusion-recipe-list">${recipes.map(recipe => {
+        const content = `${recipe.preview}<span><strong>${escapeHtml(recipe.label)}</strong>${recipe.notes.map(note => `<small>${escapeHtml(note)}</small>`).join("")}</span>`;
+        return recipe.readOnly ? `<div class="fusion-recipe-card">${content}</div>`
+          : `<button type="button" class="fusion-recipe-card"${dataAttribute(recipeAttribute, recipe.id)}>${content}</button>`;
+      }).join("") || `<p>${escapeHtml(emptyText)}</p>`}</div>
     </section>`;
   }
 

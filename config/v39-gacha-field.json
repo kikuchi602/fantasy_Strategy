@@ -1,4 +1,11 @@
 {
   "name": "平地",
-  "names": ["平地", "森", "荒野", "山", "雪山", "火山", "海辺"]
+  "names": ["平地", "森", "荒野", "山", "雪山", "火山", "海辺"],
+  "period": "昼",
+  "visuals": {
+    "森": { "object1": "props/trees/木" },
+    "山": { "terrain": "山岳", "object1": "props/rocks/岩" },
+    "雪山": { "terrain": "雪原", "weather": "雪" },
+    "海辺": { "terrain": "海" }
+  }
 }

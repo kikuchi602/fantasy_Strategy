@@ -309,6 +309,12 @@ export function resolveMonsterSheetArtwork(enemy = {}) {
   return resolveReferenceArtwork(resolveReferenceFromEnemy(enemy), enemy);
 }
 
+export function hasV39MonsterSheetFrame(reference) {
+  const resolved=migrateRetiredMonsterArtwork(reference);
+  const slot=integer(resolved?.slotNumber);
+  return !!resolved&&slot!==null&&slot>=1&&slot<=MONSTER_SHEET_SLOT_COUNT&&!!findSheet(resolved.fileName);
+}
+
 export function resolveMonsterSheetFrame(fileNameOrSheetNumber, slotNumberValue) {
   const legacySheetNumber = integer(fileNameOrSheetNumber);
   const fileName = legacySheetNumber !== null

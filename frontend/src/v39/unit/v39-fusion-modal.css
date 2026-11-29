@@ -56,3 +56,4 @@
 .fusion-recipe-card{display:flex;gap:10px;align-items:center;text-align:left;min-height:72px}
 .fusion-recipe-card .fusion-portrait{flex:0 0 60px;width:60px;height:60px}
 .fusion-recipe-card small{display:block;font-size:inherit;color:#acd0d4}
+.fusion-recipe-list > div.fusion-recipe-card{padding:6px 10px;border-bottom:1px solid var(--line, #3b565e)}

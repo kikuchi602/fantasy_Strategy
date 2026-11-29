@@ -1,5 +1,5 @@
 import {getV39FusionRecipes,getV39FusionSkills,inspectV39MonsterFusion,inspectV39FusionMaterial,executeV39MonsterFusion,isV39FusionTerritoryScope,resolveV39FusionMaterialRadius,getV39FusionMaterials} from '../../lib/v39-monster-fusion.js';
-import {getV39AvailableGachaFusionRecipes,getV39AvailableGachaMutationRecipes,matchV39FusionMaterialRequirement,V39_GACHA_EXP_FUSION_ID} from '../../lib/v39-monster-fusion.js';
+import {getV39AvailableGachaFusionRecipes,getV39AvailableGachaMutationTargets,matchV39FusionMaterialRequirement,V39_GACHA_EXP_FUSION_ID} from '../../lib/v39-monster-fusion.js';
 import {resolveUnitArtwork} from '../../lib/map-entity-artwork.js';
 import {resolveMonsterSheetArtwork} from '../../lib/monster-sheet-artwork.js';
 import {renderV39UnitAbility,renderV39DetailTabs,renderV39UnitEquipment,renderV39UnitGrowth} from './v39-unit-detail.js';
@@ -9,6 +9,7 @@ import {renderV39UnitHeading} from './v39-unit-heading.js';
 import {renderV39ItemListScreen3} from '../ui/v39-item-list-screen-3.js';
 import {updateV39RetainedMarkup} from '../ui/v39-retained-markup.js';
 import defaults from '../../../../config/v39-fusion-defaults.json';
+import {getV39GachaAdditionalFusionRecipes} from '../../lib/v39-gacha-fusion-recipes.js';
 
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let session=null,lock=null,timer=null;
@@ -16,11 +17,13 @@ const currentState=()=>session?.source?session.source.getState():window.getV39Ga
 const usingExpFusion=()=>session?.mode==='prebattle'&&session.recipeId===V39_GACHA_EXP_FUSION_ID;
 function matchesSlot(unit,required){
   if(!required)return false;
-  if(session.mutationRecipe)return session.mutationRecipe.pairs.some(pair=>pair[session.activeSlot]===unit.id);
+  if(session.mutationRecipe)return (session.activeSlot===0?unit.id===session.materialIds[0]:session.mutationRecipe.subIds.includes(unit.id));
   return usingExpFusion()||!!matchV39FusionMaterialRequirement(unit,required);
 }
 function close(){clearTimeout(timer);timer=null;document.getElementById('v39-fusion-modal')?.remove();session=null;if(lock!==null)window.endV39MapInputLock?.(lock);lock=null;}
 function backFromRecipePicker(){
+  if(session.viewingAdditionalRecipes){session.viewingAdditionalRecipes=false;render();return;}
+  if(session.mutationMainId){session.mutationMainId='';render();return;}
   if(session.source&&!session.recipeId){close();return;}
   session.pickingRecipe=false;
   render();
@@ -89,18 +92,49 @@ function renderRecipePicker(host,state,recipes,check){
     };
   });
   if(session.source){
-    const mutations=getV39AvailableGachaMutationRecipes(state,session.playerId);
-    rows.push(...mutations.map(recipe=>({
-      id:recipe.id,label:recipe.label,preview:portrait(recipe.preview),notes:[recipe.note]
+    const targets=getV39AvailableGachaMutationTargets(state,session.playerId);
+    rows.unshift(...targets.map(({main,outcomes})=>({
+      id:`gacha-main:${main.id}`,label:`${main.name} Lv${main.level}`,preview:portrait(main),
+      notes:[`メインに選ぶ · 強化先 ${outcomes.length}件`]
     })));
     rows.push({
       id:V39_GACHA_EXP_FUSION_ID,label:'レシピなしの合成',preview:'',
       notes:[...(rows.length?[]:['成立するレシピはありません']),'メインを残し、サブを消費して固定＋2Lv（上限まで）']
     });
+    rows.push({id:'gacha-additional-recipes',label:'ガチャ専用の追加レシピ',preview:'',notes:['素材条件を確認 · 合成準備中']});
   }
   updateV39RetainedMarkup(host,renderV39ItemListScreen3({
-    title:'合成レシピを選ぶ',titleId:'fusion-recipe-title',closeAction:{attribute:'data-fusion-recipe-back',label:'戻る'},
+    title:session.source?'1 メインを選ぶ':'合成レシピを選ぶ',titleId:'fusion-recipe-title',closeAction:{attribute:'data-fusion-recipe-back',label:'戻る'},
     recipes:rows,recipeAttribute:'data-fusion-pick-recipe',emptyText:'選べるレシピがありません。'
+  }));
+}
+
+function renderAdditionalRecipes(host){
+  const recipes=getV39GachaAdditionalFusionRecipes().map(({id,result,materialLabels,issues})=>({
+    id,label:result.name,preview:'',readOnly:true,
+    notes:[materialLabels.join('、'),...issues]
+  }));
+  updateV39RetainedMarkup(host,renderV39ItemListScreen3({
+    title:'ガチャ専用の追加レシピ',titleId:'fusion-additional-title',
+    closeAction:{attribute:'data-fusion-recipe-back',label:'戻る'},
+    recipes,emptyText:'追加レシピはありません。'
+  }));
+}
+
+function renderMutationOutcomePicker(host,state){
+  const [target]=getV39AvailableGachaMutationTargets(state,session.playerId,session.mutationMainId);
+  const materials=new Map((state.players.find(player=>player.id===session.playerId)?.factionState?.units||[])
+    .map(unit=>[unit.id,unit]));
+  const rows=(target?.outcomes||[]).map(outcome=>({
+    id:`gacha-outcome:${outcome.id}`,label:outcome.label,preview:portrait(outcome.preview),
+    notes:[outcome.subIds.length===1
+      ?`素材 ${materials.get(outcome.subIds[0])?.name} Lv${materials.get(outcome.subIds[0])?.level}`
+      :`選べる素材 ${outcome.subIds.length}体`]
+  }));
+  updateV39RetainedMarkup(host,renderV39ItemListScreen3({
+    title:target?`2 強化先を選ぶ · ${target.main.name}`:'2 強化先を選ぶ',
+    titleId:'fusion-outcome-title',closeAction:{attribute:'data-fusion-recipe-back',label:'戻る'},
+    recipes:rows,recipeAttribute:'data-fusion-pick-recipe',emptyText:'使える強化先がありません。'
   }));
 }
 
@@ -124,7 +158,9 @@ function render(){
   if(!session.source&&!recipes.some(r=>r.id===session.recipeId)){session.recipeId=recipes[0]?.id;session.materialIds=[];}
   const check=inspectV39MonsterFusion(state,session),units=getV39FusionMaterials(check.faction),recipe=check.recipe;
   if(session.pickingRecipe){
-    renderRecipePicker(host,state,session.source?getV39AvailableGachaFusionRecipes(state,session.playerId):recipes,check);
+    if(session.viewingAdditionalRecipes)renderAdditionalRecipes(host);
+    else if(session.mutationMainId)renderMutationOutcomePicker(host,state);
+    else renderRecipePicker(host,state,session.source?getV39AvailableGachaFusionRecipes(state,session.playerId):recipes,check);
     return;
   }
   const expFusion=usingExpFusion();
@@ -144,7 +180,7 @@ function render(){
     <h3>${esc(result?.name||recipe?.合成結果||'レシピを選択')}</h3><b>${result?`Lv${result.level}`:'素材を選択してください'}</b>
     ${levelSummary?`<small>${esc(levelSummary)}</small>`:''}
     ${session.confirming?`<p class="fusion-confirm-warning">${expFusion?'サブを消費し、メインを強化します。':'素材と素材の未使用EXPを消費します。'}元に戻せません。</p>`:''}</div>`;
-  const toolbar=`<div class="fusion-toolbar"><button type="button" data-fusion-recipe-open>レシピを選ぶ</button><span>${esc(session.mutationRecipe?.label||recipe?.合成結果)}</span>
+  const toolbar=`<div class="fusion-toolbar"><button type="button" data-fusion-recipe-open>合成を選ぶ</button><span>${esc(session.mutationRecipe?.label||recipe?.合成結果)}</span>
     ${expFusion?renderGachaOutcomeControls(check):''}
     ${session.source?'':`<label><span>方法</span><select data-fusion-mode aria-label="合成方法"><option value="skill"${session.mode==='skill'?' selected':''}>スキル</option><option value="facility"${session.mode==='facility'?' selected':''}>施設</option></select></label>`}
     ${session.mode==='skill'&&getV39FusionSkills(check.actor).length>1?`<label><span>スキル</span><select data-fusion-skill>${getV39FusionSkills(check.actor).map(row=>`<option value="${esc(row.名前)}"${check.skill?.名前===row.名前?' selected':''}>${esc(row.名前)}</option>`).join('')}</select></label>`:''}</div>`;
@@ -164,7 +200,7 @@ function render(){
     ? [{attribute:'data-fusion-done',label:session.animating?'演出をスキップ':'閉じる'},{attribute:'data-fusion-next',label:'続けて合成'}]
     : session.confirming
       ? [{attribute:'data-fusion-back',label:'戻る'},{attribute:'data-fusion-commit',label:'消費して合体する',disabled:!check.available}]
-      : [{attribute:'data-fusion-close',label:'戻る'},
+      : [{attribute:session.mutationRecipe?'data-fusion-outcome-back':'data-fusion-close',label:'戻る'},
         {attribute:'data-fusion-choose',label:`${expFusion?required:`素材${session.activeSlot+1}`}に選ぶ`,disabled:reasons.length>0},
         {attribute:'data-fusion-confirm',label:'合体を確認',disabled:!check.available}];
   const status=session.created?(expFusion?'メインを強化しました。':'新しいユニットを作成しました。'):session.message||
@@ -204,18 +240,28 @@ document.addEventListener('click',event=>{
   const el=event.target instanceof Element?event.target:null,trigger=el?.closest('[data-v39-fusion-open]');
   if(trigger){openV39FusionModal(trigger.dataset.v39FusionOpen,trigger.dataset.fusionMode||'skill');return;}
   if(!session||!el?.closest('#v39-fusion-modal'))return;
-  if(el.closest('[data-fusion-recipe-open]')){session.pickingRecipe=true;render();return;}
+  if(el.closest('[data-fusion-recipe-open]')){session.mutationMainId='';session.pickingRecipe=true;render();return;}
+  if(el.closest('[data-fusion-outcome-back]')){session.mutationMainId=session.materialIds[0];session.pickingRecipe=true;render();return;}
   if(el.closest('[data-fusion-recipe-back]')){backFromRecipePicker();return;}
   const recipeButton=el.closest('[data-fusion-pick-recipe]');
   if(recipeButton){
     const recipeId=recipeButton.dataset.fusionPickRecipe;
+    if(session.source&&recipeId==='gacha-additional-recipes'){
+      session.viewingAdditionalRecipes=true;render();return;
+    }
     const state=currentState();
-    const mutation=session.source&&recipeId.startsWith('gacha-mutation:')
-      ?getV39AvailableGachaMutationRecipes(state,session.playerId).find(row=>row.id===recipeId):null;
-    if(mutation){
-      Object.assign(session,{recipeId:V39_GACHA_EXP_FUSION_ID,mutationRecipe:mutation,materialIds:[...mutation.pairs[0]],
-        outcomeId:mutation.outcomeId,appearanceClass:mutation.appearanceClass,activeSlot:0,candidateId:mutation.pairs[0][0],
-        detailSource:'result',confirming:false,pickingRecipe:false,message:''});
+    if(session.source&&recipeId.startsWith('gacha-main:')){
+      session.mutationMainId=recipeId.slice('gacha-main:'.length);
+      render();return;
+    }
+    if(session.source&&session.mutationMainId&&recipeId.startsWith('gacha-outcome:')){
+      const [target]=getV39AvailableGachaMutationTargets(state,session.playerId,session.mutationMainId);
+      const mutation=target?.outcomes.find(row=>row.id===recipeId.slice('gacha-outcome:'.length));
+      if(!mutation)return;
+      const subId=mutation.subIds.length===1?mutation.subIds[0]:'';
+      Object.assign(session,{recipeId:V39_GACHA_EXP_FUSION_ID,mutationRecipe:mutation,materialIds:[target.main.id,subId],
+        outcomeId:mutation.id,appearanceClass:mutation.appearanceClass,activeSlot:1,candidateId:subId,
+        detailSource:subId?'result':'material',confirming:false,pickingRecipe:false,mutationMainId:'',message:''});
       render();return;
     }
     const allowed=session.source
@@ -230,7 +276,7 @@ document.addEventListener('click',event=>{
   if(el.closest('[data-fusion-next]')&&session.created){
     clearTimeout(timer);timer=null;
     Object.assign(session,{created:null,animating:false,busy:false,confirming:false,materials:[],materialIds:[],mutationRecipe:null,outcomeId:'',appearanceClass:'',activeSlot:0,candidateId:'',detailSource:'material',expandedSkillName:'',message:'',lastDetailKey:null});
-    if(session.source){session.recipeId=undefined;session.pickingRecipe=true;}
+    if(session.source){session.recipeId=undefined;session.mutationMainId='';session.pickingRecipe=true;}
     render();return;
   }
   if(el.closest('[data-fusion-done]')){if(session.animating){clearTimeout(timer);session.animating=false;render();}else close();return;}
@@ -247,17 +293,9 @@ document.addEventListener('click',event=>{
     const state=currentState(),check=inspectV39MonsterFusion(state,session),unit=getV39FusionMaterials(check.faction).find(u=>u.id===session.candidateId);
     if(unit&&matchesSlot(unit,check.slots?.[session.activeSlot])&&!candidateReasons(state,check,unit).length){
       const slot=session.activeSlot;
-      if(session.mutationRecipe){
-        const other=1-slot;
-        const pairs=session.mutationRecipe.pairs.filter(pair=>pair[slot]===unit.id);
-        const pair=pairs.find(pair=>pair[other]===session.materialIds[other])||pairs[0];
-        session.materialIds=[...pair];
-        session.appearanceClass=session.mutationRecipe.appearanceClass;
-        session.detailSource='result';
-      }else{
-        if(session.materialIds[slot]!==unit.id){session.outcomeId='';session.appearanceClass='';}
-        session.materialIds[slot]=unit.id;
-      }
+      if(session.mutationRecipe)session.detailSource='result';
+      else if(session.materialIds[slot]!==unit.id){session.outcomeId='';session.appearanceClass='';}
+      session.materialIds[slot]=unit.id;
       session.message='';session.confirming=false;
       const next=(check.slots||[]).findIndex((_,i)=>!session.materialIds[i]);
       if(next>=0){session.activeSlot=next;session.candidateId='';}

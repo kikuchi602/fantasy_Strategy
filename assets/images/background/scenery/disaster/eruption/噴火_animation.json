@@ -1,0 +1,16 @@
+{
+  "duration": 4,
+  "columns": 4,
+  "rows": 3,
+  "frames": 12,
+  "loop": true,
+  "frameDurationMs": 333.3333333333333,
+  "imageFormat": "webp",
+  "webpQuality": 100,
+  "width": 1024,
+  "height": 384,
+  "files": {
+    "background": "噴火_背景_シート.webp",
+    "ground": "噴火_地面_シート.webp"
+  }
+}

@@ -1,7 +1,6 @@
 import {drawV39GachaUnits,V39_GACHA_DRAW_COUNT,V39_GACHA_UNIT_LEVEL} from "../../lib/v39-gacha-rules.js";
-import {renderV39UnitCard} from "../unit/v39-unit-card.js";
 import {resolveMonsterSheetArtwork} from "../../lib/monster-sheet-artwork.js";
-import {resolveUnitArtwork} from "../../lib/map-entity-artwork.js";
+import {resolveEnemyArtwork,resolveUnitArtwork} from "../../lib/map-entity-artwork.js";
 import gatherLight from "../../../../assets/effect/アニメーション追記/ガチャ・光の収束-v1.webp";
 import goldReveal from "../../../../assets/effect/アニメーション追記/ガチャ・金色確定-v1.webp";
 import rainbowReveal from "../../../../assets/effect/アニメーション追記/ガチャ・虹色確定-v1.webp";
@@ -21,20 +20,40 @@ let units=[];
 let opponentPool=[];
 let selectedId="";
 
+const escapeHtml=value=>String(value??"").replace(/[&<>"']/g,char=>({
+  "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+}[char]));
+
+function renderResultCard(unit) {
+  const unitArt=resolveUnitArtwork(unit);
+  const art=unitArt?.src&&unitArt.type!=="icon"?unitArt:resolveEnemyArtwork(unit)||unitArt;
+  const frame=art?.sheetFrame;
+  const style=frame
+    ? `background-size:${frame.columns*100}% ${frame.rows*100}%;background-position:${frame.column/Math.max(1,frame.columns-1)*100}% ${frame.row/Math.max(1,frame.rows-1)*100}%`
+    : "";
+  const derived=unit.derivedCharacter;
+  const classes=new Set([
+    ...(derived?.classLevels>0?[derived.className||unit.className]:[]),
+    ...Object.entries(derived?.prerequisiteClassLevels||{}).filter(([,levels])=>levels>0).map(([name])=>name)
+  ]);
+  const classLabel=escapeHtml([...classes].filter(Boolean).join(" / ")||"-");
+  const name=escapeHtml(unit.name);
+  return `<button type="button" class="v39-gacha-result-card" data-v39-gacha-unit="${escapeHtml(unit.id)}" aria-pressed="${unit.id===selectedId}">
+    <span class="v39-gacha-result-art" aria-hidden="true"${art?.src?` style="background-image:url(&quot;${escapeHtml(art.src)}&quot;);${style}"`:""}>${art?.src?"":"◆"}</span>
+    <span class="v39-gacha-result-rarity">${unit.gachaRarity==null?"合体":`★${escapeHtml(unit.gachaRarity)}`}</span>
+    <span class="v39-gacha-result-level">Lv${escapeHtml(unit.level)}</span>
+    <strong class="v39-gacha-result-name" title="${name}">${name}</strong>
+    <span class="v39-gacha-result-classes" title="${classLabel}">${classLabel}</span>
+  </button>`;
+}
+
 function render(revealing=false) {
   const result=screen.querySelector("[data-v39-gacha-results]");
   result.innerHTML=units.length
-    ? units.map(unit=>`<div class="v39-gacha-slot"${revealing ? " data-pending" : ""}>${renderV39UnitCard(unit,{
-      attribute:"data-v39-gacha-unit",selected:unit.id===selectedId,
-      portrait:true,snapshot:true,showVitals:false,collapseUnselected:false,
-      position:unit.gachaRarity==null?`合体 Lv${unit.level}`:unit.raceOnly?`★${unit.gachaRarity} Lv${unit.level}`:`★${unit.gachaRarity} Lv${unit.level} ${unit.className}`
-    })}</div>`).join("")
+    ? units.map(unit=>`<div class="v39-gacha-slot"${revealing ? " data-pending" : ""}>${renderResultCard(unit)}</div>`).join("")
     : `<p class="v39-gacha-empty">抽選すると、Lv${V39_GACHA_UNIT_LEVEL}のユニットが${V39_GACHA_DRAW_COUNT}体出ます。</p>`;
   result.scrollTop=0;
   setRevealControls(revealing);
-  for(const button of result.querySelectorAll("[data-v39-gacha-unit]")){
-    button.setAttribute("aria-pressed",String(button.dataset.v39GachaUnit===selectedId));
-  }
 }
 
 function setRevealControls(revealing) {

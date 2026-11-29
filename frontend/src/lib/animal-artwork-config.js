@@ -75,12 +75,12 @@ export function getArtworkUndeadClass(unit={}) {
 
 export function resolveAnimalArtworkReference(enemy = {}) {
   const undeadClass=getArtworkUndeadClass(enemy);
-  if(resolveInsectSpecies(enemy))return resolveInsectArtwork(enemy,undeadClass);
+  const classes = getArtworkClassNames(enemy);
+  if(resolveInsectSpecies(enemy))return resolveInsectArtwork(enemy,undeadClass,[enemy.fusionAppearanceClass,...classes]);
   const names = [enemy.race, enemy.種族, enemy.raceName, enemy.speciesName, enemy.種族名, enemy.name]
     .map(value => String(value || "").trim());
   const species = names.find(name => 対象別画像.has(`通常${name}`));
   if (!species) return null;
-  const classes = getArtworkClassNames(enemy);
   if (species === "ホース" && !undeadClass) {
     const target = classes.map(name => 属性ホース名称[name]).find(Boolean);
     const horse = 対象別画像.get(target);

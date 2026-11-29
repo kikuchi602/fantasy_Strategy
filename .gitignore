@@ -6,3 +6,4 @@ output/web-game/
 artifacts/
 /config/local/v39-icon-settings.json
 /config/local/v39-icon-settings.json.*
+/game_data.xlsx

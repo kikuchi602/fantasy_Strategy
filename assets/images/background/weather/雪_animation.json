@@ -1,0 +1,15 @@
+{
+  "columns": 4,
+  "rows": 3,
+  "frames": 12,
+  "duration": 3,
+  "loop": true,
+  "frameDurationMs": 250,
+  "imageFormat": "webp",
+  "webpQuality": 100,
+  "width": 1024,
+  "height": 384,
+  "files": {
+    "weather": "雪_シート.webp"
+  }
+}

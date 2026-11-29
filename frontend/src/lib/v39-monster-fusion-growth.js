@@ -1,8 +1,11 @@
 import {resolveV39UnitExpDisplay,resolveV39UnitExpNeed,resolveV39UnitLevelCap,resolveV39UnitRaceCategory,resolveV39UnitTotalExpForLevel} from './v39-unit-experience.js';
 import {resolveV39RaceDefinition} from './v39-race-definitions.js';
 import {getGameDataRows} from './game-data-registry.js';
-import {resolveAnimalArtworkReference,動物属性クラス対応,動物画像一覧} from './animal-artwork-config.js';
+import {resolveAnimalArtworkReference,動物属性クラス対応} from './animal-artwork-config.js';
+import {getInsectEvolutionParts,INSECT_EVOLUTION_CLASSES} from './insect-artwork-config.js';
+import {hasV39MonsterSheetFrame} from './monster-sheet-artwork.js';
 import {canV39SpeciesBecomeUndead} from './v39-undead-species-rules.js';
+import {V39_CLASS_PROGRESSION_BALANCE} from './v39-gameplay-balance.js';
 import {applyV39DerivedCharacterData} from '../v39/unit/v39-character-derived-rules.js';
 
 const text=value=>String(value??'').trim();
@@ -16,11 +19,12 @@ const spiritMutations = {
 };
 const undeadMutations=['ゾンビ','スケルトン'];
 const speciesClass=unit=>resolveV39RaceDefinition(unit.race)?.className||unit.race;
-const canShowAnimalVariant=(race,attribute)=>動物画像一覧.some(row=>row.対象===attribute+race);
-function canShowUndeadVariant(race,className){
+function canShowFusionVariant(race,className){
   const original=resolveAnimalArtworkReference({race});
   const variant=resolveAnimalArtworkReference({race,className});
-  return !!variant&&(variant.fileName!==original?.fileName||variant.slotNumber!==original?.slotNumber);
+  return !!variant
+    &&(variant.fileName!==original?.fileName||variant.slotNumber!==original?.slotNumber)
+    &&hasV39MonsterSheetFrame(variant);
 }
 
 export function getV39GachaFusionOutcomes(main,sub){
@@ -31,17 +35,28 @@ export function getV39GachaFusionOutcomes(main,sub){
   const cap=main.fusionGrowth?.gachaLevelCap??resolveV39UnitLevelCap(main);
   if(main.level>=cap)return outcomes;
 
-  const registered=new Set(getGameDataRows('クラス').map(row=>row.名前));
+  const classRows=getGameDataRows('クラス');
+  const registered=new Set(classRows.map(row=>row.名前));
   const subRace=speciesClass(sub);
+  const bodyParts=getInsectEvolutionParts({race});
+  if(bodyParts.length&&!undeadMutations.some(name=>levels[name]>0)){
+    const material=classRows.find(row=>row.名前===subRace);
+    for(const part of new Set(bodyParts)){
+      const className=INSECT_EVOLUTION_CLASSES[part];
+      if(registered.has(className)&&Number(material?.[part])>0&&canShowFusionVariant(race,className)){
+        outcomes.push({id:`body:${className}`,label:`${part}を強化`,className});
+      }
+    }
+  }
   const incoming=spiritMutations[subRace];
   if(incoming&&registered.has(incoming)){
     const attributes=Object.keys(levels).filter(name=>levels[name]>0&&動物属性クラス対応[name]);
     for(const name of attributes){
-      if(canShowAnimalVariant(race,動物属性クラス対応[name])){
+      if(canShowFusionVariant(race,name)){
         outcomes.push({id:`keep:${name}`,label:`${name}を維持・強化`,className:name});
       }
     }
-    if(!attributes.includes(incoming)&&canShowAnimalVariant(race,動物属性クラス対応[incoming])){
+    if(!attributes.includes(incoming)&&canShowFusionVariant(race,incoming)){
       outcomes.push({id:`add:${incoming}`,label:`${incoming}を追加`,className:incoming});
       for(const previous of attributes){
         outcomes.push({id:`replace:${previous}`,label:`${previous}から${incoming}へ変更`,className:incoming,previous});
@@ -50,7 +65,7 @@ export function getV39GachaFusionOutcomes(main,sub){
   }
   if(undeadMutations.includes(subRace)&&registered.has(subRace)){
     const hasUndead=undeadMutations.some(name=>levels[name]>0);
-    const hasArtwork=canShowUndeadVariant(race,subRace);
+    const hasArtwork=canShowFusionVariant(race,subRace);
     if(hasArtwork&&(levels[subRace]>0||(!hasUndead&&canV39SpeciesBecomeUndead(main,subRace)))){
       outcomes.push({id:`undead:${subRace}`,label:`${subRace}${levels[subRace]>0?'を強化':'化'}`,className:subRace});
     }
@@ -64,7 +79,9 @@ export function getV39GachaFusionAppearanceClasses(main,outcome){
   const levels=collectV39FusionClassLevels(main);
   if(undeadMutations.includes(outcome.className)||undeadMutations.some(name=>levels[name]>0))return [];
   return [...new Set([outcome.className,...Object.keys(levels).filter(name=>levels[name]>0)])]
-    .filter(name=>name!==outcome.previous&&動物属性クラス対応[name]&&canShowAnimalVariant(race,動物属性クラス対応[name]));
+    .filter(name=>name!==outcome.previous
+      &&(動物属性クラス対応[name]||getInsectEvolutionParts({race}).some(part=>INSECT_EVOLUTION_CLASSES[part]===name))
+      &&canShowFusionVariant(race,name));
 }
 
 export function applyV39GachaFusionOutcome(main,outcome,appearanceClass){
@@ -74,12 +91,25 @@ export function applyV39GachaFusionOutcome(main,outcome,appearanceClass){
   const increase=Math.max(0,Math.min(2,gachaLevelCap-main.level));
   if(!increase)return main;
   const level=main.level+increase;
+  const acquiresClass=outcome.className!==race&&!(levels[outcome.className]>0);
   const moved=outcome.previous?levels[outcome.previous]:0;
   if(outcome.previous)delete levels[outcome.previous];
-  levels[outcome.className]=(levels[outcome.className]||0)+moved+increase;
+  let transferred=0,baseTransferred=0;
+  if(acquiresClass){
+    const limit=V39_CLASS_PROGRESSION_BALANCE.classLevelLimit;
+    for(const [name,current] of Object.entries(levels)){
+      // A separate ancestry level is independent, just as it is in class promotion.
+      if(name===race&&main.className!==race)continue;
+      const excess=Math.max(0,current-limit);
+      levels[name]-=excess;
+      transferred+=excess;
+      if(name===race||name===main.className)baseTransferred+=excess;
+    }
+  }
+  levels[outcome.className]=(levels[outcome.className]||0)+moved+transferred+increase;
   if(Object.values(levels).reduce((total,current)=>total+current,0)!==level)return null;
   const category=resolveV39UnitRaceCategory(main);
-  const baseLevel=(main.fusionGrowth?.baseLevel??main.level)+(outcome.className===race?increase:0);
+  const baseLevel=(main.fusionGrowth?.baseLevel??main.level)-baseTransferred+(outcome.className===race?increase:0);
   const classExp={...main.fusionGrowth?.classExp};
   if(outcome.previous&&Object.hasOwn(classExp,outcome.previous)){
     classExp[outcome.className]=(classExp[outcome.className]||0)+classExp[outcome.previous];
