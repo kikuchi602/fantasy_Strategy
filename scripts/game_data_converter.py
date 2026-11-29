@@ -820,6 +820,21 @@ def convert_sheet(reader, sheet_name, output_name, allow_missing_formula_cache=F
             result.records.append(record)
 
     key_fields = UNIQUE_KEYS.get(sheet_name)
+    if sheet_name == "クラス" and key_fields:
+        # Class duplicates are intentional during editing: keep the first row.
+        kept = []
+        first_indices = {}
+        for index, record in enumerate(result.records, start=1):
+            key = tuple(record.get(k) for k in key_fields)
+            if all(not is_blank(v) for v in key):
+                if key in first_indices:
+                    result.warnings.append({"type": "duplicate_key_first_kept", "key_fields": list(key_fields),
+                                            "key": list(key), "record_index": index,
+                                            "first_record_index": first_indices[key]})
+                    continue
+                first_indices[key] = index
+            kept.append(record)
+        result.records = kept
     if key_fields:
         seen = {}
         for index, record in enumerate(result.records, start=1):
