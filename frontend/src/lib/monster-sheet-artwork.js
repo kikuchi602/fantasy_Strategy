@@ -1,4 +1,4 @@
-import { enemySpawnData } from "./game-data-registry.js";
+import { enemySpawnData, getGameDataRows } from "./game-data-registry.js";
 import { resolveAnimalArtworkReference, getArtworkClassNames } from "./animal-artwork-config.js";
 import {resolveUndeadArtworkReference} from './undead-artwork-config.js';
 import {migrateRetiredMonsterArtwork} from './retired-monster-artwork.js';
@@ -93,7 +93,7 @@ const monsterSheetReferenceByName = new Map();
 const monsterSheetReferenceByRace = new Map();
 const monsterSheetReferenceByDefinitionId = new Map();
 
-for (const row of Array.isArray(enemySpawnData) ? enemySpawnData : []) {
+for (const row of [...enemySpawnData, ...getGameDataRows("モンスター画像参照")]) {
   const name = text(row?.種族名);
   const definitionId = text(row?.ID);
   const directFileName = text(row?.画像ファイル);

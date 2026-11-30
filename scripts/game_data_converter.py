@@ -50,6 +50,7 @@ SHEET_TO_JSON = {
     "効果": "効果.json",
     "地形": "地形.json",
     "出現敵": "出現敵.json",
+    "モンスター画像参照": "モンスター画像参照.json",
     "災害": "災害.json",
     "都市基本データ": "都市基本データ.json",
     "都市": "都市.json",
@@ -180,6 +181,8 @@ def validate_unified_race_table(reader):
 
 
 def source_sheet_name(reader, table_name):
+    if table_name == "モンスター画像参照":
+        return "出現敵"
     if table_name == "勢力" and has_unified_race_table(reader):
         return "種族"
     merged = MERGED_SHEET_TABLES.get(table_name)
@@ -191,6 +194,22 @@ def logical_table_rows(reader, table_name):
         yield from projected_race_rows(reader,table_name)
         return
     source = source_sheet_name(reader, table_name)
+    if table_name == "モンスター画像参照":
+        rows = iter(reader.sheet_rows(source))
+        row_no, header = next(rows, (0, {}))
+        included = {"種族名", "種族", "サブクラス", "画像ファイル", "画像番号", "画像サイズ連動"}
+        image_header = {col: cell for col, cell in header.items() if cell.value in included}
+        if not image_header:
+            return
+        yield row_no, image_header
+        id_cols = [col for col, cell in header.items() if cell.value == "ID"]
+        file_cols = [col for col, cell in header.items() if cell.value == "画像ファイル"]
+        for row_no, cells in rows:
+            if any(not is_blank(cells.get(col, CellValue()).value) for col in id_cols):
+                continue
+            if any(not is_blank(cells.get(col, CellValue()).value) for col in file_cols):
+                yield row_no, {col: cell for col, cell in cells.items() if col in image_header}
+        return
     if source == table_name:
         yield from reader.sheet_rows(table_name)
         return
@@ -217,6 +236,8 @@ def expand_selected_tables(names):
     selected = []
     for name in names:
         tables = [table for table, spec in MERGED_SHEET_TABLES.items() if spec[0] == name]
+        if name == "出現敵":
+            tables = ["出現敵", "モンスター画像参照"]
         for table in tables or [name]:
             if table not in selected:
                 selected.append(table)
@@ -241,6 +262,7 @@ UNIQUE_KEYS = {
     "効果": ("追加効果",),
     "地形": ("地形",),
     "出現敵": ("ID",),
+    "モンスター画像参照": ("種族名",),
     "災害": ("表示名",),
     "都市": ("項目名",),
     "外交姿勢": ("項目カテゴリ", "項目名"),
@@ -789,6 +811,12 @@ def convert_sheet(reader, sheet_name, output_name, allow_missing_formula_cache=F
                 result.errors.append({"type": "invalid_name_gender", "row": row_no, "value": record.get("性別傾向")})
             if not isinstance(record.get("語"), str) or not re.fullmatch(r"[ァ-ヴー・]+", record["語"]):
                 result.errors.append({"type": "invalid_name_katakana", "row": row_no, "value": record.get("語")})
+        if sheet_name == "モンスター画像参照":
+            slot = record.get("画像番号")
+            if not isinstance(record.get("画像ファイル"), str) or type(slot) is not int or not 1 <= slot <= 12:
+                result.errors.append({"type": "invalid_monster_artwork", "row": row_no,
+                                      "message": "画像ファイルと1〜12の画像番号を指定してください"})
+                continue
         if sheet_name == "出現敵" and "編成人数" in record:
             count = record["編成人数"]
             if isinstance(count, bool) or not isinstance(count, (int, float)) or not float(count).is_integer() or not 1 <= count <= 99:
@@ -1227,6 +1255,8 @@ def main():
                     tables = [table for table, spec in MERGED_SHEET_TABLES.items() if spec[0] == name]
                     if name == "種族" and has_unified_race_table(reader):
                         tables = ["種族","勢力"]
+                    if name == "出現敵":
+                        tables = ["出現敵", "モンスター画像参照"]
                     if tables:
                         mark = "-> " + ", ".join(SHEET_TO_JSON[table] for table in tables)
                     else:

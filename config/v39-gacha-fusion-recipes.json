@@ -738,6 +738,53 @@
       },
       "status": "confirmed",
       "notes": "メイン動物の基礎種族を保持し、既存の属性変異の追加・維持強化・変更・外見選択処理を再利用する。対象種族は現行動物画像対応表と実在する専用画像で判定し、通常画像へのフォールバックを成立条件にしない。総合Lv増加は追加素材1体につき+2。"
+    },
+    {
+      "id": "chimera-gacha",
+      "group": "beast",
+      "materials": [
+        {
+          "type": "class",
+          "name": "タイガー",
+          "count": 1
+        },
+        {
+          "type": "class",
+          "name": "スネーク",
+          "count": 1
+        },
+        {
+          "type": "class",
+          "name": "ディア",
+          "count": 1
+        }
+      ],
+      "result": {
+        "type": "fusionRecipe",
+        "name": "キメラ"
+      },
+      "status": "confirmed"
+    },
+    {
+      "id": "hakutaku-gacha",
+      "group": "beast",
+      "materials": [
+        {
+          "type": "class",
+          "name": "ディア",
+          "count": 1
+        },
+        {
+          "type": "class",
+          "name": "エンジェル",
+          "count": 1
+        }
+      ],
+      "result": {
+        "type": "fusionRecipe",
+        "name": "白沢"
+      },
+      "status": "confirmed"
     }
   ]
 }

@@ -14,6 +14,7 @@ import {getV39StorageFacilities} from './v39-facility-storage.js';
 import {isV39InvalidDataToken} from './v39-class-rules.js';
 import {resolveV39FusionRequirementNames} from './v39-fusion-material-types.js';
 import {resolveV39RaceDefinition} from './v39-race-definitions.js';
+import {hasV39GachaFusionReplacement} from './v39-gacha-fusion-recipes.js';
 
 export const V39_GACHA_EXP_FUSION_ID = 'gacha-exp-fusion';
 const gachaExpFusionRecipe = {id:V39_GACHA_EXP_FUSION_ID,合成結果:'レシピなしの合成'};
@@ -109,7 +110,9 @@ export function inspectV39MonsterFusion(state,{playerId,actorId,recipeId,materia
   }
   const access=inspectV39FusionAccess(state,playerId,actorId,mode,skillName),reasons=[...access.reasons];
   const recipe=getV39FusionRecipes(state).find(row=>row.id===recipeId),classes=new Set(getGameDataRows('クラス').map(r=>r.名前));
-  if(!recipe)return {...access,available:false,reasons:[...reasons,'レシピがありません']};
+  if(!recipe||mode==='prebattle'&&state.gachaPreparation===true&&hasV39GachaFusionReplacement(recipe.合成結果)){
+    return {...access,available:false,reasons:[...reasons,'レシピがありません']};
+  }
   if(recipe.requirements.some(r=>!r)||!recipe.requirements.length)reasons.push('素材書式が不正');
   const required=recipe.requirements.filter(Boolean),slots=required.flatMap(r=>Array.from({length:Math.min(13,r.count)},()=>r.name));
   if(slots.length>12||slots.length<2)reasons.push('対応する素材数は2〜12体です');
@@ -174,6 +177,7 @@ export function getV39AvailableGachaFusionRecipes(state,playerId,roster){
   const units=(roster??access.faction?.units??[]).filter(unit=>
     !inspectV39FusionMaterial(state,playerId,access.actor,unit,defaults,'prebattle').length);
   return getV39FusionRecipes(state).filter(recipe=>{
+    if(hasV39GachaFusionReplacement(recipe.合成結果))return false;
     const slots=recipe.requirements.flatMap(row=>row?Array.from({length:Math.min(row.count,13)},()=>row.name):[]);
     if(slots.length<2||slots.length>units.length||slots.length>12)return false;
     const candidates=slots.map(name=>units.filter(unit=>matchV39FusionMaterialRequirement(unit,name)));
