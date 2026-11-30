@@ -61,8 +61,8 @@ export function createV39GachaBattlePreview(roster,selectedId,enemy,onBack) {
           <div data-layer="object2" aria-hidden="true"></div>
           <div class="v39-gacha-battle-grid">${Array.from({length:V39_GACHA_FIELD_TILES},(_,i)=>
             `<button type="button" data-v39-battle-tile="${i}" aria-label="${i+1}マス目">${i+1}</button>`).join("")}</div>
-          <button type="button" data-v39-battle-sprite="0" class="v39-gacha-battle-unit" aria-label="味方を選択"></button>
-          <button type="button" data-v39-battle-sprite="1" class="v39-gacha-battle-unit" aria-label="敵を選択"></button>
+          <button type="button" data-v39-battle-sprite="0" class="v39-gacha-battle-unit" aria-label="味方を選択"><span class="v39-gacha-battle-image" aria-hidden="true"></span></button>
+          <button type="button" data-v39-battle-sprite="1" class="v39-gacha-battle-unit" aria-label="敵を選択"><span class="v39-gacha-battle-image" aria-hidden="true"></span></button>
         </div>
         <div data-layer="weather" aria-hidden="true"></div>
         <div class="v39-gacha-battle-effects" aria-hidden="true"></div>
@@ -89,6 +89,10 @@ export function createV39GachaBattlePreview(roster,selectedId,enemy,onBack) {
   const world=stage.querySelector(".v39-gacha-battle-world");
   const tiles=[...stage.querySelectorAll("[data-v39-battle-tile]")];
   const sprites=[...stage.querySelectorAll("[data-v39-battle-sprite]")];
+  const images=sprites.map(sprite=>sprite.firstElementChild);
+  const motions=new Map();
+  const motionPreference=window.matchMedia("(prefers-reduced-motion: reduce)");
+  let movingPath=null;
   const list=panel.querySelector("[data-v39-battle-list]");
   const detail=panel.querySelector("[data-v39-battle-detail]");
   const log=panel.querySelector("[data-v39-battle-log]");
@@ -98,12 +102,38 @@ export function createV39GachaBattlePreview(roster,selectedId,enemy,onBack) {
   const fieldSelect=panel.querySelector("[data-v39-battle-field]");
   const report=message=>{log.textContent=message;};
   const visualHp=createV39CombatVisualHp(()=>{if(panel.isConnected)render();});
-  const effects=createV39GachaEffects(stage.querySelector(".v39-gacha-battle-effects"),busy=>{
+  const isBusy=()=>effects.busy||motions.size>0;
+  const syncControls=()=>{
+    const busy=isBusy();
     stage.classList.toggle("v39-gacha-effect-playing",busy);
     endTurn.disabled=busy||finished();
     fieldSelect.disabled=busy;
-  },{
+  };
+  const motionOffset=delta=>`calc(var(--v39-gacha-tile-size) * ${delta}) 0px`;
+  function playMotion(side,offsets,duration,easing){
+    if(motionPreference.matches||!sprites[side].animate)return;
+    motions.get(side)?.cancel();
+    const animation=sprites[side].animate(offsets.map(delta=>({translate:motionOffset(delta)})),{duration,easing});
+    motions.set(side,animation);
+    syncControls();
+    animation.finished.catch(()=>{}).finally(()=>{
+      if(motions.get(side)!==animation)return;
+      motions.delete(side);
+      if(movingPath?.side===side)movingPath=null;
+      if(panel.isConnected){syncControls();updateStage();}
+    });
+    return animation;
+  }
+  const effects=createV39GachaEffects(stage.querySelector(".v39-gacha-battle-effects"),syncControls,{
     visualHp,
+    reactAttack({attacker,tileX,skillRow,hitEntries}){
+      const side=[0,1].find(index=>match.active(index).id===attacker?.id);
+      if(side===undefined||!Number.isFinite(tileX)||!Array.isArray(hitEntries))return;
+      const direction=Math.sign(tileX-attacker.x);
+      if(!direction)return;
+      const ranged=Math.abs(tileX-attacker.x)>1||String(skillRow?.攻撃手段||"").includes("魔法");
+      playMotion(side,[0,direction*(ranged ? .12 : .25),0],ranged?200:260,"ease-in-out");
+    },
     resolveCenter(entry){
       const target=[match.active(0),match.active(1)].find(unit=>unit.id===entry.targetId);
       if(!target)return;
@@ -117,6 +147,11 @@ export function createV39GachaBattlePreview(roster,selectedId,enemy,onBack) {
   });
   const match=createV39GachaMatch(roster,selectedId,enemy,report,{
     playEffect:effects.play,
+    onMovement(side,path,destination){
+      if(path.length<2)return;
+      const animation=playMotion(side,path.map(tile=>tile-destination),(path.length-1)*150,"linear");
+      if(animation)movingPath={side,tiles:[Math.min(...path),Math.max(...path)]};
+    },
     onCombatLog(entry,turn){
       effects.presentLog(entry,{state:match.state,mapData:match.map});
       const item=document.createElement("li");
@@ -158,7 +193,10 @@ export function createV39GachaBattlePreview(roster,selectedId,enemy,onBack) {
     });
     const movement=moveMode?match.movement(selected):null;
     const range=attackRow?match.range(selected,attackRow):null;
-    const {tileSize,offset}=fitGachaFighters(fighters,stage.clientWidth,stage.clientHeight);
+    const cameraFighters=movingPath
+      ? [...fighters,...movingPath.tiles.map(tile=>({...fighters[movingPath.side],tile}))]
+      : fighters;
+    const {tileSize,offset}=fitGachaFighters(cameraFighters,stage.clientWidth,stage.clientHeight);
     effects.setView({tileSize,offset,width:stage.clientWidth,height:stage.clientHeight});
     stage.style.setProperty("--v39-gacha-tile-size",`${tileSize}px`);
     world.style.width=`${tileSize*V39_GACHA_FIELD_TILES}px`;
@@ -169,7 +207,8 @@ export function createV39GachaBattlePreview(roster,selectedId,enemy,onBack) {
       sprites[index].setAttribute("aria-pressed",String(index===selected));
       sprites[index].disabled=!!attackRow||moveMode;
       sprites[index].classList.toggle("v39-gacha-defeated",!living(visualHp.visualUnit(fighter.unit)));
-      renderBattleUnit(sprites[index],fighter.unit);
+      images[index].classList.toggle("v39-gacha-idle",living(fighter.unit)&&!finished());
+      renderBattleUnit(images[index],fighter.unit);
     }
     for(const [tile,button] of tiles.entries()){
       const occupied=fighters.findIndex(fighter=>living(fighter.unit)&&tile>=fighter.tile&&tile<fighter.tile+fighter.width);
@@ -211,7 +250,7 @@ export function createV39GachaBattlePreview(roster,selectedId,enemy,onBack) {
         attribute:"data-v39-battle-reserve",portrait:true,snapshot:true,collapseUnselected:false,
         position:living(member)?'交代候補':'戦闘不能',dead:!living(member)
       })).join("")}</div>`;
-    endTurn.disabled=effects.busy||finished();
+    syncControls();
     endTurn.textContent=`T${match.turn()} 終了`;
     if([0,1].some(side=>!match.faction(side).units.some(unit=>living(visualHp.visualUnit(unit)))))
       report(match.faction(0).units.some(living)?'勝利':'敗北');
@@ -233,9 +272,9 @@ export function createV39GachaBattlePreview(roster,selectedId,enemy,onBack) {
   }
 
   list.addEventListener("click",event=>{
+    if(isBusy())return;
     const reserve=event.target.closest("[data-v39-battle-reserve]");
     if(reserve){
-      if(effects.busy)return;
       const id=reserve.dataset.v39BattleReserve;
       if(!finished()&&match.swap(0,id))selectFighter(0);
       else if(!finished())report('交代できません。AP・交代済み・出撃先を確認してください。');
@@ -248,7 +287,7 @@ export function createV39GachaBattlePreview(roster,selectedId,enemy,onBack) {
     list.querySelector(`[data-v39-battle-fighter="${index}"]`)?.focus({preventScroll:true});
   });
   stage.addEventListener("click",event=>{
-    if(effects.busy)return;
+    if(isBusy())return;
     const sprite=event.target.closest("[data-v39-battle-sprite]");
     if(sprite){selectFighter(Number(sprite.dataset.v39BattleSprite));return;}
     const tileButton=event.target.closest("[data-v39-battle-tile]");
@@ -265,6 +304,7 @@ export function createV39GachaBattlePreview(roster,selectedId,enemy,onBack) {
     if(occupant!=="")selectFighter(Number(occupant));
   });
   detail.addEventListener("click",event=>{
+    if(isBusy())return;
     const tab=event.target.closest("[data-v39-battle-tab]");
     if(tab){
       activeTab=tab.dataset.v39BattleTab;
@@ -295,13 +335,13 @@ export function createV39GachaBattlePreview(roster,selectedId,enemy,onBack) {
       moveMode=true;moveTile=null;showDetail();updateStage();
     }
     if(event.target.closest('[data-v39-battle-cancel]')){clearAction();showDetail();updateStage();}
-    if(event.target.closest('[data-v39-battle-confirm-move]')&&moveTile!==null&&!effects.busy){
+    if(event.target.closest('[data-v39-battle-confirm-move]')&&moveTile!==null){
       if(match.move(selected,moveTile))clearAction();
       render();
     }
   });
   endTurn.addEventListener('click',()=>{
-    if(finished()||effects.busy)return;
+    if(finished()||isBusy())return;
     clearAction();match.nextTurn();render();
   });
   selectFighter(0);
@@ -309,6 +349,9 @@ export function createV39GachaBattlePreview(roster,selectedId,enemy,onBack) {
   observer.observe(stage);
   panel.querySelector("[data-v39-gacha-back]").addEventListener("click",()=>{
     observer.disconnect();
+    for(const animation of motions.values())animation.cancel();
+    motions.clear();
+    movingPath=null;
     effects.destroy();
     onBack();
   });

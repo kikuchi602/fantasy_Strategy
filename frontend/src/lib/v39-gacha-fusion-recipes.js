@@ -1,3 +1,7 @@
+import aptitudeConfig from '../../../config/v39-gacha-fusion-aptitudes.json';
+import targetConfig from '../../../config/v39-gacha-fusion-targets.json';
+import {collectV39FusionClassLevels} from './v39-monster-fusion-growth.js';
+import {resolveV39RaceDefinition} from './v39-race-definitions.js';
 import config from '../../../config/v39-gacha-fusion-recipes.json';
 import {getGameDataRows} from './game-data-registry.js';
 
@@ -28,5 +32,84 @@ export function getV39GachaAdditionalFusionRecipes(){
     if(result.type==='summonCatalog'&&!summons.has(result.name))issues.push('召喚データ未登録');
     if(result.type==='fusionRecipe'&&!fusionResults.has(result.name))issues.push('参照元の合成レシピ未登録');
     return {...recipe,materialLabels:materials.map(materialLabel),issues};
+  });
+}
+
+
+function describeTargetCondition(condition, classes, fusionResults) {
+  if(!condition||typeof condition!=='object')return null;
+  if(condition.all||condition.any){
+    const branches=condition.all??condition.any;
+    if(!Array.isArray(branches)||!branches.length||condition.all&&condition.any)return null;
+    const children=branches.map(branch=>describeTargetCondition(branch,classes,fusionResults));
+    if(children.some(child=>!child))return null;
+    const joiner=condition.all?'＋':' または ';
+    return children.length===1?children[0]:`（${children.join(joiner)}）`;
+  }
+  const {type,name}=condition;
+  if(type==='aptitude'&&Object.hasOwn(aptitudeConfig.aptitudeDefinitions,name))return aptitudeConfig.aptitudeDefinitions[name].name;
+  if(type==='species'&&(classes.has(name)||resolveV39RaceDefinition(name)))return `種族 ${name}`;
+  if(type==='class'&&classes.has(name))return name;
+  if(type==='fusionResult'&&fusionResults.has(name))return `合成結果 ${name}`;
+  // Tier needs a rule for choosing the relevant class when a unit has several.
+  return null;
+}
+
+function matchesTargetCondition(unit,condition) {
+  if(condition.all)return condition.all.every(item=>matchesTargetCondition(unit,item));
+  if(condition.any)return condition.any.some(item=>matchesTargetCondition(unit,item));
+  if(condition.type==='class')return unit.classes.has(condition.name);
+  if(condition.type==='species')return unit.species.has(condition.name);
+  if(condition.type==='fusionResult')return unit.result===condition.name;
+  return condition.type==='aptitude'&&unit.aptitudes.has(condition.name);
+}
+
+function hasDistinctTargetMaterials(slots,materials) {
+  const candidates=slots.flatMap(({count,conditions})=>{
+    const eligible=materials.filter(unit=>matchesTargetCondition(unit,conditions));
+    return Array.from({length:count},()=>eligible);
+  }).sort((a,b)=>a.length-b.length);
+  const used=new Set();
+  function fill(index){
+    if(index===candidates.length)return true;
+    for(const {id} of candidates[index]){
+      if(used.has(id))continue;
+      used.add(id);
+      if(fill(index+1))return true;
+      used.delete(id);
+    }
+    return false;
+  }
+  return fill(0);
+}
+
+export function getV39GachaTargetCatalog(roster=[]) {
+  if(aptitudeConfig.schemaVersion!==2||targetConfig.schemaVersion!==1||targetConfig.scope!=='gacha-only')return [];
+  const classes=new Set(getGameDataRows('クラス').map(row=>row.名前));
+  const fusionResults=new Set(getGameDataRows('モンスター合成').map(row=>row.合成結果));
+  for(const {result} of targetConfig.recipes)if(result.type==='class'&&classes.has(result.name))fusionResults.add(result.name);
+  const materials=roster.filter(unit=>unit?.id).map(unit=>{
+    const race=resolveV39RaceDefinition(unit.race);
+    const species=new Set([unit.race,race?.name,race?.className].filter(Boolean));
+    const levels=collectV39FusionClassLevels(unit)||{};
+    const ownedClasses=new Set(Object.keys(levels).filter(name=>levels[name]>0&&classes.has(name)));
+    const result=fusionResults.has(unit.fusionGrowth?.recipeName)?unit.fusionGrowth.recipeName:'';
+    const aptitudes=new Set([...species,...ownedClasses,result].flatMap(name=>aptitudeConfig.unitNameAptitudes[name]??[]));
+    return {id:unit.id,species,classes:ownedClasses,result,aptitudes};
+  });
+  return targetConfig.recipes.filter(row=>row.status==='confirmed').map(recipe=>{
+    const descriptions=recipe.materials.map(({conditions})=>describeTargetCondition(conditions,classes,fusionResults));
+    const slotsValid=recipe.materials.length>0&&recipe.materials.every(({role,count})=>['main','sub'].includes(role)&&Number.isInteger(count)&&count>0);
+    const resultKnown=recipe.result.type==='class'&&classes.has(recipe.result.name);
+    const conditionKnown=slotsValid&&descriptions.every(Boolean);
+    const enoughMaterials=conditionKnown&&resultKnown
+      &&recipe.materials.reduce((sum,{count})=>sum+count,0)<=materials.length
+      &&hasDistinctTargetMaterials(recipe.materials,materials);
+    const issues=[];
+    if(!resultKnown)issues.push('合成結果のクラス未登録');
+    if(!conditionKnown)issues.push('未対応または未登録の素材条件');
+    if(conditionKnown&&resultKnown)issues.push(enoughMaterials?'手持ちで素材条件を満たしています':'必要素材が不足');
+    if(recipe.pending?.length)issues.push('合成の確定処理は準備中');
+    return {...recipe,materialLabels:recipe.materials.map(({count},i)=>`${descriptions[i]||'未対応条件'} ×${count}`),issues,enoughMaterials};
   });
 }

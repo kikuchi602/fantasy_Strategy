@@ -40,7 +40,7 @@ function makePlayer(id,units,selectedId,start){
   })}};
 }
 
-export function createV39GachaMatch(roster,selectedId,enemy,report,{playEffect,onCombatLog}={}){
+export function createV39GachaMatch(roster,selectedId,enemy,report,{playEffect,onCombatLog,onMovement}={}){
   const opponents=Array.isArray(enemy)?enemy:[enemy];
   const map={w:V39_GACHA_FIELD_TILES,h:1,worldWrapEnabled:false,defenseStructures:[],splashHitChancePerTile:.02,
     resolveUnitFootprint(anchor,siz){return Array.from({length:gachaFootprint(siz)},(_,i)=>({x:anchor.x+i,y:anchor.y}));}};
@@ -94,6 +94,11 @@ export function createV39GachaMatch(roster,selectedId,enemy,report,{playEffect,o
     combat.clearPendingAction(playerKeys[side],active(side).id,'move');
     const next=faction(side);
     writeFaction(side,{...next,units:result.faction.units.map(unit=>unit.id===next.selectedUnitId?{...unit,position:[unit.x,unit.y],lastMovedTurn:turn()}:unit)});
+    if(onMovement){
+      const moved=active(side);
+      const path=frames.map(formation=>formation?.find(position=>position.id===moved.id)?.x).filter(Number.isFinite);
+      onMovement(side,path,moved.x);
+    }
     report(`移動 AP-${plan.costs.get(key)}`);
     return true;
   }

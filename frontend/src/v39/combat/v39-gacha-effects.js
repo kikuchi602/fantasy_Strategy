@@ -14,7 +14,7 @@ export function projectV39GachaEffectCamera({tileSize,offset,height}) {
   };
 }
 
-export function createV39GachaEffects(host,onBusyChange,{visualHp,resolveCenter,react=()=>{}}={}) {
+export function createV39GachaEffects(host,onBusyChange,{visualHp,resolveCenter,reactAttack,react=()=>{}}={}) {
   let view;
   let game;
   let scene;
@@ -73,7 +73,9 @@ export function createV39GachaEffects(host,onBusyChange,{visualHp,resolveCenter,
         if(!closed&&entries.length)visualHp?.release(entries);
       };
       try {
-        if(closed||!await ensureScene()||closed)return;
+        if(closed)return;
+        if(request)reactAttack?.(request);
+        if(!await ensureScene()||closed)return;
         game.loop.wake();
         const popups=[];
         const waitUntil=promise=>popups.push(promise);

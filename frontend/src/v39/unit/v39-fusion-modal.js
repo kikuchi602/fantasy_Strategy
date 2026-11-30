@@ -9,7 +9,7 @@ import {renderV39UnitHeading} from './v39-unit-heading.js';
 import {renderV39ItemListScreen3} from '../ui/v39-item-list-screen-3.js';
 import {updateV39RetainedMarkup} from '../ui/v39-retained-markup.js';
 import defaults from '../../../../config/v39-fusion-defaults.json';
-import {getV39GachaAdditionalFusionRecipes} from '../../lib/v39-gacha-fusion-recipes.js';
+import {getV39GachaAdditionalFusionRecipes,getV39GachaTargetCatalog} from '../../lib/v39-gacha-fusion-recipes.js';
 
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let session=null,lock=null,timer=null;
@@ -109,8 +109,13 @@ function renderRecipePicker(host,state,recipes,check){
   }));
 }
 
-function renderAdditionalRecipes(host){
-  const recipes=getV39GachaAdditionalFusionRecipes().map(({id,result,materialLabels,issues})=>({
+function renderAdditionalRecipes(host,state,check){
+  const roster=(check.faction?.units||[]).filter(unit=>
+    !inspectV39FusionMaterial(state,session.playerId,check.actor,unit,defaults,session.mode).length);
+  const targets=getV39GachaTargetCatalog(roster);
+  const superseded=new Set(targets.flatMap(row=>row.supersedesLegacyRecipeIds||[]));
+  const legacy=getV39GachaAdditionalFusionRecipes().filter(row=>!superseded.has(row.id));
+  const recipes=[...targets,...legacy].map(({id,result,materialLabels,issues})=>({
     id,label:result.name,preview:'',readOnly:true,
     notes:[materialLabels.join('、'),...issues]
   }));
@@ -158,7 +163,7 @@ function render(){
   if(!session.source&&!recipes.some(r=>r.id===session.recipeId)){session.recipeId=recipes[0]?.id;session.materialIds=[];}
   const check=inspectV39MonsterFusion(state,session),units=getV39FusionMaterials(check.faction),recipe=check.recipe;
   if(session.pickingRecipe){
-    if(session.viewingAdditionalRecipes)renderAdditionalRecipes(host);
+    if(session.viewingAdditionalRecipes)renderAdditionalRecipes(host,state,check);
     else if(session.mutationMainId)renderMutationOutcomePicker(host,state);
     else renderRecipePicker(host,state,session.source?getV39AvailableGachaFusionRecipes(state,session.playerId):recipes,check);
     return;

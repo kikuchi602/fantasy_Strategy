@@ -37,7 +37,7 @@
 }
 .v39-gacha-result-rarity, .v39-gacha-result-level {
   position:absolute; top:6px; padding:2px 4px; border-radius:4px;
-  background:#0b171ce6; font-size:.75rem; font-weight:700;
+  background:#0b171ce6; font-size:clamp(.875rem, 4cqw, 1.125rem); font-weight:700;
 }
 .v39-gacha-result-rarity { left:6px; color:#f5d48b; }
 .v39-gacha-result-level { right:6px; color:#e3edf0; }
@@ -148,8 +148,23 @@
 }
 .v39-gacha-battle-stage .v39-gacha-battle-unit {
   position:absolute; bottom:var(--v39-gacha-tile-size); width:0; min-height:0; padding:0; border:0; aspect-ratio:1;
-  transform:translateX(-50%); background-color:transparent; background-position:center;
-  background-size:contain; background-repeat:no-repeat; box-shadow:none;
+  transform:translateX(-50%); background:transparent; box-shadow:none;
+}
+.v39-gacha-battle-image {
+  position:absolute; inset:0; display:block; pointer-events:none;
+  background-position:center; background-size:contain; background-repeat:no-repeat;
+}
+.v39-gacha-battle-image.v39-gacha-idle {
+  animation:v39-gacha-idle-bob 1.8s ease-in-out infinite;
+}
+[data-v39-battle-sprite="1"] .v39-gacha-idle { animation-delay:-.9s; }
+.v39-gacha-effect-playing .v39-gacha-idle { animation-play-state:paused; }
+@keyframes v39-gacha-idle-bob {
+  0%, 100% { transform:translateY(0); }
+  50% { transform:translateY(-1.5%); }
+}
+@media (prefers-reduced-motion:reduce) {
+  .v39-gacha-battle-image.v39-gacha-idle { animation:none; }
 }
 .v39-gacha-battle-stage .v39-gacha-battle-unit[data-v39-battle-sprite="1"] { transform:translateX(-50%) scaleX(-1); }
 .v39-gacha-battle-stage .v39-gacha-battle-unit[aria-pressed="true"] { filter:drop-shadow(0 0 2px #f4d57b); }
