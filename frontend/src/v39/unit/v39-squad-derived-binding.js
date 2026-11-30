@@ -156,13 +156,22 @@ function renderEquipment(unit) {
   const host = document.getElementById("detailEquipmentList");
   if (!(host instanceof HTMLElement)) return;
   const heading = document.getElementById("detailEquipmentHeading");
+  const previousUnitId=host.getAttribute("data-v39-equip-hold-unit");
   for (const target of [host, heading]) {
     if (unit?.id && unit.hp > 0) target?.setAttribute("data-v39-equip-hold-unit", unit.id);
     else target?.removeAttribute("data-v39-equip-hold-unit");
   }
   const equipment = getV39EffectiveEquipment(unit).filter(Boolean);
   const moveControl = unit && !unit.boardingHost ? renderV39GeneratedWeaponMove(unit) : '';
-  if (!equipment.length && !moveControl) {
+  const empty=!equipment.length&&!moveControl;
+  const section=heading?.closest('details');
+  if(section){
+    const wasEmpty=section.hasAttribute('data-v39-empty-section');
+    if(empty&&(!wasEmpty||previousUnitId!==host.getAttribute('data-v39-equip-hold-unit'))) section.open=false;
+    else if(!empty&&wasEmpty) section.open=true;
+    section.toggleAttribute('data-v39-empty-section',empty);
+  }
+  if (empty) {
     updateMarkup(host, '<div class="equipment-empty">装備なし</div>');
     expandedEquipmentKey = "";
     return;

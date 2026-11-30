@@ -41,7 +41,10 @@ function updateDetailPanel(host, markup, preserveDrafts) {
   if (preserveDrafts && renderedMarkup.get(host) === markup) return;
   const previous = host.querySelector('.v39-char-detail-scroll');
   const scroll = previous?.scrollTop || 0;
-  const sections = [...host.querySelectorAll('details')].map(section => section.open);
+  const sections = new Map([...host.querySelectorAll('details')].map((section,index) => [
+    section.dataset.v39DetailSection??index,
+    section.hasAttribute('data-v39-empty-section')?undefined:section.open
+  ]));
   const controls = [...host.querySelectorAll('select,input')];
   const values = preserveDrafts ? controls.map(control => control.value) : [];
   const focusIndex = controls.indexOf(document.activeElement);
@@ -50,7 +53,8 @@ function updateDetailPanel(host, markup, preserveDrafts) {
   if (!preserveDrafts) renderedMarkup.delete(host);
   updateMarkup(host, markup);
   host.querySelectorAll('details').forEach((section,index) => {
-    if (index < sections.length) section.open = sections[index];
+    const open=sections.get(section.dataset.v39DetailSection??index);
+    if (!section.hasAttribute('data-v39-empty-section') && open!==undefined) section.open=open;
   });
   const nextControls = [...host.querySelectorAll('select,input')];
   nextControls.forEach((control,index) => {

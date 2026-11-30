@@ -224,7 +224,7 @@ function render(){
     candidateAttribute:session.created?undefined:'data-fusion-row',
     emptyText:session.created?'':'条件を満たす種族・クラスがありません',
     detail:detailSource+detail(detailUnit,check),status,actions
-  }),{preserveInput:true,preserveDetails:()=>detailKey===session.lastDetailKey});
+  }),{preserveInput:true,preserveDetails:section=>!section.hasAttribute('data-v39-empty-section')&&detailKey===session.lastDetailKey});
   if(detailKey!==session.lastDetailKey)host.querySelector('[data-fusion-detail-scroll]')?.scrollTo(0,0);
   session.lastDetailKey=detailKey;
 }

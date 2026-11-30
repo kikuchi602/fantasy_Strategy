@@ -36,8 +36,8 @@ const STATUS_FIELDS = [
 
 const BODY_FIELDS = ['角','牙','爪','尾','翼','装甲'];
 
-export function renderV39DetailSection(label, content) {
-  return `<details class="squad-detail-section" data-v39-detail-section="${escapeHtml(label.replace(/ Lv\d+$/,''))}" open><summary class="squad-detail-section-title">${escapeHtml(label)}</summary><div class="squad-detail-section-body">${content}</div></details>`;
+export function renderV39DetailSection(label, content, {empty = false} = {}) {
+  return `<details class="squad-detail-section" data-v39-detail-section="${escapeHtml(label.replace(/ Lv\d+$/,''))}"${empty?' data-v39-empty-section':' open'}><summary class="squad-detail-section-title">${escapeHtml(label)}</summary><div class="squad-detail-section-body">${content}</div></details>`;
 }
 
 export function renderV39DetailTabs(tabs, active, attribute) {
@@ -196,7 +196,7 @@ export function renderV39UnitConditions(unit,{interactive=false,state:providedSt
       <div>維持 AP ${ap}/T${hp?` / HP ${hp}/T`:''}
         <button type="button" data-v39-sustain-key="${escapeHtml(key)}" data-v39-sustain-unit="${escapeHtml(unit.id)}" data-v39-sustain-cancel="${escapeHtml(skillName)}">解除</button>
       </div></details>`;
-  }).join(''):'<div class="squad-empty">なし</div>');
+  }).join(''):'<div class="squad-empty">なし</div>',{empty:!rows.length});
   return section('強化・保護',buffs)+section('状態異常・弱体',debuffs);
 }
 
@@ -245,26 +245,26 @@ export function renderV39UnitAbility(unit, { mapData, state, fieldIds = false, s
   }).join("");
   const empty = message => `<div class="squad-empty">${message}</div>`;
   const bodyLevels=adjusted?.bodyWeaponLevels??unit?.derivedCharacter?.bodyWeaponLevels??{};
-  const bodyStats=unit?BODY_FIELDS.map(name=>{
+  const bodyStats=unit?BODY_FIELDS.flatMap(name=>{
     const value=Math.round((Number(bodyLevels[name])||0)*V39_BODY_WEAPON_BALANCE.levelDivisor*10)/10;
-    return `<div class="detail-stat"><span>${name}</span>${valueHtml(value)}</div>`;
+    return value===0?[]:[`<div class="detail-stat"><span>${name}</span>${valueHtml(value)}</div>`];
   }).join(''):'';
   return status
-    + renderV39DetailSection("技能", `<div class="proficiency-grid"${id("detailProficiencyList")}>${skills || empty("技能データなし")}</div>`)
-    + renderV39DetailSection("軽減・耐性", `<div class="v39-resistance-grid"${id("detailResistanceList")}>${resistances || empty("軽減・耐性データなし")}</div>`)
-    + renderV39UnitConditions(unit,{interactive,state})
-    + (bodyStats?renderV39DetailSection('肉体',`<div class="squad-detail-stats v39-char-status-grid">${bodyStats}</div>`):'');
+    + (bodyStats?renderV39DetailSection('肉体',`<div class="squad-detail-stats v39-char-status-grid">${bodyStats}</div>`):'')
+    + renderV39DetailSection("技能", `<div class="proficiency-grid"${id("detailProficiencyList")}>${skills || empty("技能データなし")}</div>`,{empty:!skills})
+    + renderV39DetailSection("軽減・耐性", `<div class="v39-resistance-grid"${id("detailResistanceList")}>${resistances || empty("軽減・耐性データなし")}</div>`,{empty:!resistances})
+    + renderV39UnitConditions(unit,{interactive,state});
 }
 
 export function updateV39UnitAbility(host, unit, options) {
   if (!host) return;
   const markup = renderV39UnitAbility(unit, options);
   if (host.__v39AbilityMarkup === markup) return;
-  const openStates = new Map(Array.from(host.querySelectorAll("details[data-v39-detail-section]"),
+  const openStates = new Map(Array.from(host.querySelectorAll("details[data-v39-detail-section]:not([data-v39-empty-section])"),
     section => [section.dataset.v39DetailSection,section.open]));
   host.innerHTML = markup;
   host.__v39AbilityMarkup = markup;
   for (const section of host.querySelectorAll("details")) {
-    if (openStates.has(section.dataset.v39DetailSection)) section.open = openStates.get(section.dataset.v39DetailSection);
+    if (!section.hasAttribute("data-v39-empty-section") && openStates.has(section.dataset.v39DetailSection)) section.open = openStates.get(section.dataset.v39DetailSection);
   }
 }
