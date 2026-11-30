@@ -1,5 +1,7 @@
 import aptitudeConfig from '../../../config/v39-gacha-fusion-aptitudes.json';
 import targetConfig from '../../../config/v39-gacha-fusion-targets.json';
+import {getV39GachaDisallowedJobs} from './v39-gacha-job-rules.js';
+import {resolveV39SummonCatalogComposition} from './v39-summon-rules.js';
 import {collectV39FusionClassLevels} from './v39-monster-fusion-growth.js';
 import {resolveV39RaceDefinition} from './v39-race-definitions.js';
 import config from '../../../config/v39-gacha-fusion-recipes.json';
@@ -20,7 +22,7 @@ export function hasV39GachaFusionReplacement(resultName){
 export function getV39GachaAdditionalFusionRecipes(){
   if(config.schemaVersion!==1||config.mode!=='gacha')return [];
   const classes=new Set(getGameDataRows('クラス').map(row=>row.名前));
-  const summons=new Set(getGameDataRows('召喚モンスターリスト').map(row=>row.名称));
+  const summons=new Map(getGameDataRows('召喚モンスターリスト').map(row=>[row.名称,row]));
   const fusionResults=new Set(getGameDataRows('モンスター合成').map(row=>row.合成結果));
   return config.recipes.filter(recipe=>recipe.status==='confirmed').map(recipe=>{
     const {materials,result,pending=[]}=recipe;
@@ -29,7 +31,16 @@ export function getV39GachaAdditionalFusionRecipes(){
     const issues=[];
     if(pending.length)issues.push('素材条件の確定待ち');
     if(missingClasses.length)issues.push(`クラスデータ未登録 ${[...new Set(missingClasses)].join('、')}`);
-    if(result.type==='summonCatalog'&&!summons.has(result.name))issues.push('召喚データ未登録');
+    if(result.type==='summonCatalog'){
+      const entry=summons.get(result.name);
+      const composition=entry&&resolveV39SummonCatalogComposition(entry);
+      if(!entry)issues.push('召喚データ未登録');
+      else if(!composition)issues.push('召喚のクラス構成を要確認');
+      else{
+        const disallowed=getV39GachaDisallowedJobs(composition.race,composition.levels);
+        if(disallowed.length)issues.push(`結果種族の職業適正外 ${disallowed.join('、')}`);
+      }
+    }
     if(result.type==='fusionRecipe'&&!fusionResults.has(result.name))issues.push('参照元の合成レシピ未登録');
     return {...recipe,materialLabels:materials.map(materialLabel),issues};
   });

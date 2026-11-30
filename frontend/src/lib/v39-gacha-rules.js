@@ -1,4 +1,5 @@
 import drawConfig from "../../../config/v39-gacha-draw.json";
+import {canV39GachaRaceUseJob} from './v39-gacha-job-rules.js';
 import {classData} from "./game-data-registry.js";
 import {getV39PlayableRaceDefinitions} from "./v39-race-definitions.js";
 import {buildV39UnitEntity,getV39InitialJobClasses} from "./v39-unit-creation-rules.js";
@@ -17,11 +18,12 @@ export function drawV39GachaUnits({random=Math.random}={}) {
   const tierOneNames = new Set(classData.filter(tierOne).map(row=>row.名前));
   const jobs = getV39InitialJobClasses().filter(tierOne);
   const races = getV39PlayableRaceDefinitions().filter(row=>tierOneNames.has(row.className));
+  const jobsByRace=new Map(races.map(row=>[row.className,jobs.filter(job=>canV39GachaRaceUseJob(row.className,job.名前))]));
   const groups = drawConfig.rarityGroups.filter(({rate})=>rate>0).map(({rarity,rate,species=[],races:allowedRaces=[],speciesWeights={}})=>({
     rarity,rate,candidates:[
       ...species.filter(name=>tierOneNames.has(name)).map(name=>({race:name,name,className:name,raceOnly:true,weight:speciesWeights[name]??1})),
-      ...races.filter(row=>jobs.length&&allowedRaces.includes(row.className)).map(row=>({
-        race:row.key,name:row.name,jobChoices:jobs,weight:speciesWeights[row.className]??1
+      ...races.filter(row=>allowedRaces.includes(row.className)&&jobsByRace.get(row.className).length).map(row=>({
+        race:row.key,name:row.name,jobChoices:jobsByRace.get(row.className),weight:speciesWeights[row.className]??1
       }))
     ].filter(({weight})=>weight>0)
   }));

@@ -4,6 +4,7 @@ import {getV39UnitFootprintDistance} from '../../lib/v39-unit-footprint.js';
 import {resolveAttackRange,applyV39ActiveCombatEffects} from '../../lib/v39-combat-engine.js';
 import {describeV39Bleeding} from '../../lib/v39-bleeding.js';
 import {resolveV39UnitAbilityDisplay} from '../../lib/v39-current-unit-abilities.js';
+import {V39_BODY_WEAPON_BALANCE} from '../../lib/v39-gameplay-balance.js';
 import {v39SustainCost} from '../../lib/v39-sustained-effects.js';
 import {getV39EffectiveEquipment,getV39GeneratedWeapon} from '../../lib/v39-generated-weapon.js';
 import { RESISTANCE_FIELDS } from "../../constants/unitCommon.js";
@@ -32,6 +33,8 @@ const STATUS_FIELDS = [
   ["SIZ", "SIZ", "detailSiz"], ["APP", "APP", "detailApp"],
   ["移動", "移動", "detailMov"], ["飛行", "飛行", "detailFlight"]
 ];
+
+const BODY_FIELDS = ['角','牙','爪','尾','翼','装甲'];
 
 export function renderV39DetailSection(label, content) {
   return `<details class="squad-detail-section" data-v39-detail-section="${escapeHtml(label.replace(/ Lv\d+$/,''))}" open><summary class="squad-detail-section-title">${escapeHtml(label)}</summary><div class="squad-detail-section-body">${content}</div></details>`;
@@ -241,10 +244,16 @@ export function renderV39UnitAbility(unit, { mapData, state, fieldIds = false, s
       <span class="v39-resistance-name">${escapeHtml(key)}</span><b>${escapeHtml(current)}</b></button>`];
   }).join("");
   const empty = message => `<div class="squad-empty">${message}</div>`;
+  const bodyLevels=adjusted?.bodyWeaponLevels??unit?.derivedCharacter?.bodyWeaponLevels??{};
+  const bodyStats=unit?BODY_FIELDS.map(name=>{
+    const value=Math.round((Number(bodyLevels[name])||0)*V39_BODY_WEAPON_BALANCE.levelDivisor*10)/10;
+    return `<div class="detail-stat"><span>${name}</span>${valueHtml(value)}</div>`;
+  }).join(''):'';
   return status
     + renderV39DetailSection("技能", `<div class="proficiency-grid"${id("detailProficiencyList")}>${skills || empty("技能データなし")}</div>`)
     + renderV39DetailSection("軽減・耐性", `<div class="v39-resistance-grid"${id("detailResistanceList")}>${resistances || empty("軽減・耐性データなし")}</div>`)
-    + renderV39UnitConditions(unit,{interactive,state});
+    + renderV39UnitConditions(unit,{interactive,state})
+    + (bodyStats?renderV39DetailSection('肉体',`<div class="squad-detail-stats v39-char-status-grid">${bodyStats}</div>`):'');
 }
 
 export function updateV39UnitAbility(host, unit, options) {

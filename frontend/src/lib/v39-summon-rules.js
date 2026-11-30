@@ -47,14 +47,14 @@ export function getV39SummonEntries(unit) {
         spec:{...spec,target:item.名称,level:Number(item.総Lv)}}));
   });
 }
-function catalogComposition(entry,bonusLevel) {
-  const levels={},tokens=String(entry.catalog?.クラス構成||'').trim().split(/[\s,、/]+/);
+export function resolveV39SummonCatalogComposition(catalog,level=Number(catalog?.総Lv),bonusLevel=0) {
+  const levels={},tokens=String(catalog?.クラス構成||'').trim().split(/[\s,、/]+/);
   for(const token of tokens){
     const match=token.match(/^(.+)_(\d+)$/);
     if(!match||Number(match[2])<1)return null;
     levels[match[1]]=(levels[match[1]]||0)+Number(match[2]);
   }
-  if(Object.values(levels).reduce((sum,lv)=>sum+lv,0)!==entry.spec.level)return null;
+  if(Object.values(levels).reduce((sum,lv)=>sum+lv,0)!==level)return null;
   const rows=getGameDataRows('クラス'),names=Object.keys(levels);
   if(names.some(name=>!rows.some(row=>row.名前===name)))return null;
   const race=names.find(name=>Number.isFinite(Number(rows.find(row=>row.名前===name).HP)));
@@ -112,7 +112,7 @@ export function buildV39SummonPreview(entry,bonusLevel=0) {
   if(!entry?.spec)return null;
   const {target,members}=entry.spec,level=entry.spec.level+bonusLevel;
   if(entry.catalog){
-    const composition=catalogComposition(entry,bonusLevel);
+    const composition=resolveV39SummonCatalogComposition(entry.catalog,entry.spec.level,bonusLevel);
     if(!composition)return null;
     const row=getGameDataRows('クラス').find(row=>row.名前===composition.className);
     const equipment=summonEquipment(entry,row);

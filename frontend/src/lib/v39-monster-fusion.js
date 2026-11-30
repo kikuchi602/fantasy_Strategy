@@ -14,6 +14,7 @@ import {getV39StorageFacilities} from './v39-facility-storage.js';
 import {isV39InvalidDataToken} from './v39-class-rules.js';
 import {resolveV39FusionRequirementNames} from './v39-fusion-material-types.js';
 import {resolveV39RaceDefinition} from './v39-race-definitions.js';
+import {getV39GachaDisallowedJobs} from './v39-gacha-job-rules.js';
 import {hasV39GachaFusionReplacement} from './v39-gacha-fusion-recipes.js';
 
 export const V39_GACHA_EXP_FUSION_ID = 'gacha-exp-fusion';
@@ -155,6 +156,11 @@ export function inspectV39MonsterFusion(state,{playerId,actorId,recipeId,materia
       const race=materials[0].race,className=acquiredClasses[0]||materials[0].className;
       const raceClass=resolveV39RaceDefinition(race)?.className||race;
       const levels=growth.levelsByClass;
+      if(mode==='prebattle'&&state.gachaPreparation===true){
+        const jobs=getV39GachaDisallowedJobs(race,levels);
+        if(jobs.length)return {...access,recipe,slots,materials,growth,preview:null,warnings,
+          reasons:[`合成後の種族の職業適正外: ${jobs.join('、')}`],available:false};
+      }
       preview=applyV39DerivedCharacterData({id:'fusion-preview',name:recipe.合成結果,race,className,level:growth.level,
         isNamed:false,isMob:false,unitType:'通常ユニット',state:'生存',equipment:[],squadId:'solo',worldId:world(access.actor),
         x:origin.x,y:origin.y,position:[origin.x,origin.y],
